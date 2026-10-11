@@ -165,11 +165,10 @@ function ProductPage() {
               <s className="text-slate-400">{formatStorePrice(listing.compare_at_price)}</s>
             ) : null}
           </div>
-          {listing.modality === "wholesale" &&
-          listing.commercial_config?.moq &&
-          listing.commercial_config.moq > 1 ? (
+          {["drop", "wholesale", "mixed_wholesale", "closed_grade"].includes(listing.modality) ? (
             <p className="mt-3 text-sm text-slate-600">
-              Pedido mínimo: {listing.commercial_config.moq} unidades.
+              A modalidade, os mínimos e a composição da compra serão validados antes de confirmar o
+              pedido. Condições ainda não configuradas impedem a compra.
             </p>
           ) : null}
           {attributes.map(([name, values]) => (

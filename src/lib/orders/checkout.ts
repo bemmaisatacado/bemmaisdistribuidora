@@ -10,6 +10,14 @@ export const CHECKOUT_ERROR_CODES = [
   "OFFER_UNAVAILABLE",
   "INVALID_MODALITY",
   "MOQ_NOT_MET",
+  "COMMERCIAL_CONFIGURATION_REQUIRED",
+  "COMMERCIAL_RULE_UNSTRUCTURED",
+  "COMMERCIAL_PRICE_CONFIGURATION_REQUIRED",
+  "COMMERCIAL_PRICE_CONFLICT",
+  "DROP_NOT_ALLOWED",
+  "GRADE_CONFIGURATION_REQUIRED",
+  "GRADE_COMPOSITION_INVALID",
+  "MIN_ORDER_VALUE_NOT_MET",
   "PRICE_UNAVAILABLE",
   "INCOMPATIBLE_ITEM",
   "INVENTORY_UNAVAILABLE",
@@ -77,6 +85,18 @@ export const checkoutErrorMessage = (code: string) =>
       OFFER_UNAVAILABLE: "A oferta deste item não está disponível.",
       INVALID_MODALITY: "A modalidade comercial escolhida não é válida.",
       MOQ_NOT_MET: "A quantidade mínima da oferta não foi atendida.",
+      COMMERCIAL_CONFIGURATION_REQUIRED:
+        "Esta modalidade precisa de configuração comercial antes da compra.",
+      COMMERCIAL_RULE_UNSTRUCTURED:
+        "As condições desta oferta precisam ser configuradas antes da compra.",
+      COMMERCIAL_PRICE_CONFIGURATION_REQUIRED:
+        "O preço desta modalidade precisa de configuração autorizada.",
+      COMMERCIAL_PRICE_CONFLICT: "O preço da grade não corresponde aos preços publicados.",
+      DROP_NOT_ALLOWED: "Este fornecedor não autoriza esta compra Drop unitária.",
+      GRADE_CONFIGURATION_REQUIRED: "A grade precisa de uma composição ativa e inequívoca.",
+      GRADE_COMPOSITION_INVALID: "Selecione a composição completa da grade, em múltiplos exatos.",
+      MIN_ORDER_VALUE_NOT_MET:
+        "O valor mínimo do fornecedor para esta modalidade não foi atendido.",
       PRICE_UNAVAILABLE: "Não foi possível resolver o preço atual.",
       INCOMPATIBLE_ITEM: "Um item não corresponde à loja ou à oferta.",
       INVENTORY_UNAVAILABLE: "A disponibilidade atual não atende a quantidade solicitada.",
