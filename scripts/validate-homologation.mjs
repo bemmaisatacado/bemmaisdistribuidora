@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { readFile, readdir } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { migrationPlan, migrationScript } from "./lib/migration-plan.mjs";
 import {
   isolatedProject,
   migrationOrder,
@@ -77,10 +78,12 @@ async function main() {
     ),
   );
   const manifest = [];
+  const sources = [];
   for (const file of files) {
     const sql = await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), "utf8");
     if (/^\s*\\/m.test(sql)) throw new Error("MIGRATION_PSQL_COMMAND_REJECTED");
     manifest.push({ file, sha256: createHash("sha256").update(sql).digest("hex") });
+    sources.push({ file, body: sql });
   }
   add("migration_inventory", "PASS", manifest);
   for (const tool of ["docker", "psql", "postgres", "podman", "deno"]) {
@@ -140,24 +143,19 @@ async function main() {
     "Dedicated local container, label, database, role and Supabase auth verified",
   );
   if (options.migrate) {
-    const empty = await sql(
-      "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p');",
-    );
-    if (empty.code !== 0 || empty.output.trim() !== "0")
-      throw new Error("MIGRATIONS_REQUIRE_FRESH_DATABASE");
-    for (const file of files) {
-      const body = await readFile(
-        new URL(`../supabase/migrations/${file}`, import.meta.url),
-        "utf8",
-      );
-      const r = await sql(`BEGIN;\n${body}\nCOMMIT;`);
+    const plan = migrationPlan(sources);
+    const r = await sql(migrationScript(plan));
+    for (const phase of plan) {
+      const confirmed = r.output.split(/\r?\n/).includes(`phase:${phase.ordinal}:confirmed`);
       add(
-        `migration:${file}`,
-        r.code === 0 ? "PASS" : "FAIL",
-        "Local SQL application, not CLI migration history",
+        `migration:${phase.file}:${phase.phase}`,
+        confirmed ? "PASS" : "SKIPPED",
+        confirmed
+          ? "Committed phase or verified journal resume"
+          : "Not acknowledged; consult persistent journal on retry",
       );
-      if (r.code !== 0) throw new Error("MIGRATION_EXECUTION_FAILED");
     }
+    if (r.code !== 0) throw new Error("MIGRATION_EXECUTION_FAILED");
   } else add("migration_application", "SKIPPED", "No --migrate permission");
   for (const suite of sequentialSuites) {
     const r = await sql(await readFile(new URL(`../tests/sql/${suite}`, import.meta.url), "utf8"));
@@ -171,7 +169,7 @@ async function main() {
       a = randomUUID(),
       b = randomUUID();
     const r = await sql(`BEGIN;
-      INSERT INTO public.organizations(id,name) VALUES('${org}','Disposable concurrency fixture');
+      INSERT INTO public.organizations(id,name,slug) VALUES('${org}','Disposable concurrency fixture','${org}');
       INSERT INTO public.orders(id,organization_id,status,total_amount,subtotal_amount) VALUES('${order}','${org}','pending_payment',399.90,399.90);
       INSERT INTO public.payments(id,order_id,organization_id,provider,provider_payment_id,amount,currency,method)
       VALUES('${a}','${order}','${org}','local_fixture','${a}',399.90,'BRL','pix'),('${b}','${order}','${org}','local_fixture','${b}',399.90,'BRL','card'); COMMIT;`);

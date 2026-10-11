@@ -30,7 +30,7 @@ BEGIN
  SELECT id INTO platform_id FROM public.organizations WHERE is_platform;
  INSERT INTO public.organization_members(organization_id,user_id,role_key) VALUES(platform_id,admin_id,'platform_super_admin') ON CONFLICT DO NOTHING;
  PERFORM set_config('request.jwt.claim.sub',admin_id::text,true);
- INSERT INTO public.organizations(id,name) VALUES(org_id,'Isolated store owner'),(foreign_org,'Isolated foreign owner');
+ INSERT INTO public.organizations(id,name,slug) VALUES(org_id,'Isolated store owner',org_id::text),(foreign_org,'Isolated foreign owner',foreign_org::text);
  INSERT INTO public.organization_capabilities(organization_id,capability) VALUES(org_id,'operate_store'),(foreign_org,'operate_store');
  INSERT INTO public.organization_members(organization_id,user_id,role_key) VALUES(org_id,operator_id,'org_owner'),(foreign_org,outsider_id,'org_owner');
  INSERT INTO public.stores(id,organization_id,name,slug,logo_url) VALUES(store_id,org_id,'Isolated store',slug,'/isolated-logo.svg'),
