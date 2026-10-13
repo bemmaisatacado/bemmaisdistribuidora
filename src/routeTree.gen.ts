@@ -15,6 +15,7 @@ import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as OportunidadeRouteImport } from './routes/oportunidade'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
+import { Route as AuthenticatedComprasRouteImport } from './routes/_authenticated/compras'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminSplatRouteImport } from './routes/_authenticated/admin/$'
@@ -87,6 +88,11 @@ const OportunidadeRoute = OportunidadeRouteImport.update({
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedComprasRoute = AuthenticatedComprasRouteImport.update({
+  id: '/compras',
+  path: '/compras',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const SSlugRoute = SSlugRouteImport.update({
@@ -351,6 +357,7 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute
   '/oportunidade': typeof OportunidadeRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/compras': typeof AuthenticatedComprasRoute
   '/s/$slug': typeof SSlugRouteWithChildren
   '/admin/$': typeof AuthenticatedAdminSplatRoute
   '/admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
@@ -401,6 +408,7 @@ export interface FileRoutesByTo {
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/oportunidade': typeof OportunidadeRoute
+  '/compras': typeof AuthenticatedComprasRoute
   '/s/$slug': typeof SSlugRouteWithChildren
   '/admin/$': typeof AuthenticatedAdminSplatRoute
   '/admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
@@ -454,6 +462,7 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute
   '/oportunidade': typeof OportunidadeRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/_authenticated/compras': typeof AuthenticatedComprasRoute
   '/s/$slug': typeof SSlugRouteWithChildren
   '/_authenticated/admin/$': typeof AuthenticatedAdminSplatRoute
   '/_authenticated/admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
@@ -507,6 +516,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/oportunidade'
     | '/admin'
+    | '/compras'
     | '/s/$slug'
     | '/admin/$'
     | '/admin/auditoria'
@@ -557,6 +567,7 @@ export interface FileRouteTypes {
     | '/criar-conta'
     | '/entrar'
     | '/oportunidade'
+    | '/compras'
     | '/s/$slug'
     | '/admin/$'
     | '/admin/auditoria'
@@ -609,6 +620,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/oportunidade'
     | '/_authenticated/admin'
+    | '/_authenticated/compras'
     | '/s/$slug'
     | '/_authenticated/admin/$'
     | '/_authenticated/admin/auditoria'
@@ -706,6 +718,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/compras': {
+      id: '/_authenticated/compras'
+      path: '/compras'
+      fullPath: '/compras'
+      preLoaderRoute: typeof AuthenticatedComprasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/s/$slug': {
@@ -1155,10 +1174,12 @@ const AuthenticatedAdminRouteRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren
+  AuthenticatedComprasRoute: typeof AuthenticatedComprasRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRouteRoute: AuthenticatedAdminRouteRouteWithChildren,
+  AuthenticatedComprasRoute: AuthenticatedComprasRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

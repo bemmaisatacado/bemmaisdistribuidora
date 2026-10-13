@@ -1,5 +1,7 @@
 # Motor comercial 15.2 — contrato e ativação pendente
 
+**Continuação 15.3:** o SQL fonte evoluiu conforme `docs/RESELLER_BACKEND_15_3.md`. A validação em lote e o preço de compra são agora restritos à entrada interna autorizada. A API pública preserva preço de varejo e MOQ por linha da versão histórica 20261009003858, evitando mudança silenciosa de cobrança ao consumidor. Este texto abaixo registra a proposta original, não uma migration aplicada.
+
 Nenhum SQL executado. Nenhuma tabela, coluna ou enum criado. O arquivo supabase/sql/commercial_checkout.sql é uma mudança incremental de funções pronta para revisão, NÃO uma migration aplicada ou registrada. CLI Supabase indisponível; transformar em migration pela CLI e homologar exclusivamente na stack local descartável antes de ativar. As 34 migrations históricas e três arquivos do Bloco 5.2 permanecem intactos.
 
 ## Contrato determinístico

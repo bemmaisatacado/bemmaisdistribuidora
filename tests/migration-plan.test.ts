@@ -92,7 +92,9 @@ test("unreviewed enum extensions, changed prefixes and transaction controls are 
 
 test("all 34 historical migrations produce an ordered 38-phase offline plan", async () => {
   const directory = new URL("../supabase/migrations/", import.meta.url);
-  const files = (await readdir(directory)).filter((name) => name.endsWith(".sql"));
+  const files = (await readdir(directory)).filter(
+    (name) => name.endsWith(".sql") && name < "20261013000000",
+  );
   const sources = await Promise.all(
     files.map(async (name) => ({
       file: name,

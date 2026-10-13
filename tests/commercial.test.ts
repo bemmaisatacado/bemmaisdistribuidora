@@ -89,7 +89,7 @@ test("SQL valida lote antes do estoque e preserva preço, auth e intenção idem
     "utf8",
   );
   assert.ok(
-    sql.indexOf("PERFORM public.validate_checkout_commercial(_resolved)") <
+    sql.indexOf("PERFORM public.validate_checkout_commercial(_commercial_lines)") <
       sql.indexOf("-- Deterministic owner+variant"),
   );
   assert.match(sql, /_listing\.retail_price::text/);

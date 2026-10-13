@@ -75,8 +75,9 @@ BEGIN
  END LOOP;
 END $$;
 REVOKE ALL ON FUNCTION public.validate_checkout_commercial(jsonb) FROM PUBLIC,anon,authenticated,service_role;
-CREATE OR REPLACE FUNCTION public.create_storefront_order(
-  _store_slug text, _items jsonb, _shipping_address jsonb, _idempotency_key text
+-- Shared transaction; only explicit authorized reseller entry point can supply _purchase_org.
+CREATE OR REPLACE FUNCTION public.internal_create_commercial_order(
+  _store_slug text, _items jsonb, _shipping_address jsonb, _idempotency_key text, _purchase_org uuid
 ) RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -108,6 +109,10 @@ DECLARE
   _position record;
   _stock_controlled boolean;
   _fingerprint text;
+  _price numeric(12,2);
+  _option jsonb;
+  _commercial_lines jsonb;
+  _platform_seller uuid;
 BEGIN
   IF _buyer IS NULL THEN RAISE EXCEPTION 'CHECKOUT_AUTH_REQUIRED'; END IF;
   IF nullif(btrim(_idempotency_key),'') IS NULL
@@ -116,7 +121,20 @@ BEGIN
     RAISE EXCEPTION 'EMPTY_CART';
   END IF;
   _shipping_address := public.normalize_delivery_address(_shipping_address);
-  _fingerprint := encode(sha256(convert_to(jsonb_build_object('store',lower(btrim(_store_slug)), 'items',_items,'address',_shipping_address)::text,'UTF8')),'hex');
+  -- Preserve the consumer fingerprint byte-for-byte; reseller context cannot reuse it.
+  _fingerprint := encode(sha256(convert_to((jsonb_build_object('store',lower(btrim(_store_slug)), 'items',_items,'address',_shipping_address) ||
+   CASE WHEN _purchase_org IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('purchase_organization',_purchase_org) END)::text,'UTF8')),'hex');
+  IF _purchase_org IS NOT NULL THEN
+   SELECT id INTO _existing FROM public.stores WHERE slug=lower(btrim(_store_slug));
+   PERFORM public.internal_purchase_access(_purchase_org,_existing);
+   IF jsonb_array_length(_items)>100 OR EXISTS(SELECT 1 FROM jsonb_array_elements(_items) x WHERE
+    CASE WHEN jsonb_typeof(x) IS DISTINCT FROM 'object' THEN true ELSE
+     jsonb_typeof(x->'quantity') IS DISTINCT FROM 'number' OR coalesce(x->>'quantity','') !~ '^[1-9][0-9]{0,2}$' OR
+     jsonb_typeof(x->'modality') IS DISTINCT FROM 'string' OR EXISTS(SELECT 1 FROM jsonb_object_keys(x) k
+     WHERE k NOT IN ('listingId','variantId','quantity','modality')) END)
+   THEN RAISE EXCEPTION 'INVALID_PURCHASE_INTENT'; END IF;
+   _existing:=NULL;
+  END IF;
 
   -- Serializes repeated requests from the same buyer before any commercial work.
   PERFORM pg_advisory_xact_lock(hashtextextended(_buyer::text || ':' || _idempotency_key, 0));
@@ -132,6 +150,19 @@ BEGIN
   FROM public.stores
   WHERE slug = lower(btrim(_store_slug)) AND status = 'published' FOR SHARE NOWAIT;
   IF _store.id IS NULL THEN RAISE EXCEPTION 'STORE_UNAVAILABLE'; END IF;
+  IF _purchase_org IS NOT NULL THEN
+   PERFORM public.internal_purchase_access(_purchase_org,_store.id);
+   -- Lock the authorization facts through commit; NOWAIT makes editor lock inversion retryable.
+   PERFORM id FROM public.organizations WHERE id=_purchase_org FOR SHARE NOWAIT;
+   PERFORM id FROM public.organization_members WHERE organization_id=_purchase_org AND user_id=_buyer FOR SHARE NOWAIT;
+   PERFORM capability FROM public.organization_capabilities WHERE organization_id=_purchase_org ORDER BY capability FOR SHARE NOWAIT;
+   PERFORM rp.permission_key FROM public.role_permissions rp JOIN public.organization_members m ON m.role_key=rp.role_key
+    WHERE m.organization_id=_purchase_org AND m.user_id=_buyer ORDER BY rp.role_key,rp.permission_key FOR SHARE OF rp NOWAIT;
+   SELECT id INTO _platform_seller FROM public.organizations WHERE is_platform AND status='active' FOR SHARE NOWAIT;
+   IF _platform_seller IS NULL THEN RAISE EXCEPTION 'COMMERCIAL_CONFIGURATION_REQUIRED'; END IF;
+   -- Pricing rules can be inserted/deleted as well as updated. Prevent phantoms until commit.
+   LOCK TABLE public.pricing_rules IN SHARE MODE NOWAIT;
+  END IF;
   IF _shipping_address->>'delivery_method'='pickup' AND NOT _store.allow_pickup THEN RAISE EXCEPTION 'PICKUP_UNAVAILABLE'; END IF;
 
   -- SHARE locks protect every authoritative commercial read through commit.
@@ -149,13 +180,27 @@ BEGIN
    (SELECT (item->>'variantId')::uuid FROM jsonb_array_elements(_items) item) ORDER BY v.id FOR SHARE NOWAIT;
   PERFORM o.id FROM public.supplier_offers o WHERE o.id IN
    (SELECT offer_id FROM public.store_listings WHERE id IN
-    (SELECT (item->>'listingId')::uuid FROM jsonb_array_elements(_items) item)) ORDER BY o.id FOR SHARE NOWAIT;
+   (SELECT (item->>'listingId')::uuid FROM jsonb_array_elements(_items) item)) ORDER BY o.id FOR SHARE NOWAIT;
+  IF _purchase_org IS NOT NULL THEN
+   -- Lock related supplier groups, including members not selected in this cart.
+   PERFORM o.id FROM public.supplier_offers o WHERE o.organization_id IN
+    (SELECT so.organization_id FROM public.supplier_offers so JOIN public.store_listings l ON l.offer_id=so.id
+     WHERE l.id IN (SELECT (x->>'listingId')::uuid FROM jsonb_array_elements(_items) x))
+    ORDER BY o.id FOR SHARE NOWAIT;
+   PERFORM org.id FROM public.organizations org WHERE org.id IN
+    (SELECT so.organization_id FROM public.supplier_offers so JOIN public.store_listings l ON l.offer_id=so.id
+     WHERE l.id IN (SELECT (x->>'listingId')::uuid FROM jsonb_array_elements(_items) x)) ORDER BY org.id FOR SHARE NOWAIT;
+   PERFORM c.organization_id FROM public.organization_capabilities c WHERE c.capability='supply_products' AND c.organization_id IN
+    (SELECT so.organization_id FROM public.supplier_offers so JOIN public.store_listings l ON l.offer_id=so.id
+     WHERE l.id IN (SELECT (x->>'listingId')::uuid FROM jsonb_array_elements(_items) x)) ORDER BY c.organization_id FOR SHARE NOWAIT;
+  END IF;
   PERFORM ov.id FROM public.supplier_offer_variants ov WHERE ov.offer_id IN
    (SELECT offer_id FROM public.store_listings WHERE id IN
     (SELECT (item->>'listingId')::uuid FROM jsonb_array_elements(_items) item))
    AND ov.variant_id IN (SELECT (item->>'variantId')::uuid FROM jsonb_array_elements(_items) item)
    ORDER BY ov.id FOR SHARE NOWAIT;
 
+  IF _purchase_org IS NOT NULL THEN
   PERFORM sp.organization_id FROM public.supplier_profiles sp WHERE sp.organization_id IN
    (SELECT organization_id FROM public.supplier_offers WHERE id IN
     (SELECT offer_id FROM public.store_listings WHERE id IN
@@ -169,6 +214,7 @@ BEGIN
   IF EXISTS(SELECT 1 FROM public.store_listings WHERE id IN
    (SELECT (item->>'listingId')::uuid FROM jsonb_array_elements(_items) item) AND modality='closed_grade') THEN
    LOCK TABLE public.grade_compositions IN SHARE MODE NOWAIT;
+  END IF;
   END IF;
 
   FOR _raw IN SELECT value FROM jsonb_array_elements(_items) LOOP
@@ -196,9 +242,9 @@ BEGIN
       AND store_id = _store.id
       AND is_published
       AND visibility = 'visible'
-      AND retail_price IS NOT NULL;
+      AND (_purchase_org IS NOT NULL OR retail_price IS NOT NULL);
     IF _listing.id IS NULL THEN RAISE EXCEPTION 'LISTING_UNAVAILABLE'; END IF;
-    IF _listing.retail_price <= 0 THEN RAISE EXCEPTION 'PRICE_UNAVAILABLE'; END IF;
+    IF _purchase_org IS NULL AND _listing.retail_price <= 0 THEN RAISE EXCEPTION 'PRICE_UNAVAILABLE'; END IF;
 
     SELECT * INTO _product
     FROM public.products
@@ -214,9 +260,17 @@ BEGIN
        AND _raw->>'modality' IS DISTINCT FROM _listing.modality::text THEN
       RAISE EXCEPTION 'INVALID_MODALITY';
     END IF;
+
+    IF _purchase_org IS NULL THEN
+     _price:=_listing.retail_price;
+     _option:=NULL;
+    ELSE
+     _option:=public.internal_purchase_option(_purchase_org,_listing.id,_variant.id);
+     _price:=(_option->>'purchasePrice')::numeric;
+    END IF;
     _requested_modality := _listing.modality;
     -- Existing listing MOQ has no declared aggregation scope. Do not reinterpret it.
-    IF _requested_modality IN ('drop','wholesale','mixed_wholesale','closed_grade')
+    IF _purchase_org IS NOT NULL AND _requested_modality IN ('drop','wholesale','mixed_wholesale','closed_grade')
        AND _listing.commercial_config->>'moq' IS NOT NULL THEN
       RAISE EXCEPTION 'COMMERCIAL_RULE_UNSTRUCTURED';
     END IF;
@@ -232,6 +286,8 @@ BEGIN
       IF NOT (_requested_modality = ANY(_offer.modalities)) THEN
         RAISE EXCEPTION 'INVALID_MODALITY';
       END IF;
+      -- Consumer checkout keeps the historical per-line offer MOQ behavior.
+      IF _purchase_org IS NULL AND _qty < _offer.moq THEN RAISE EXCEPTION 'MOQ_NOT_MET'; END IF;
       -- Batch commercial validation below applies modality-specific scope.
       SELECT * INTO _offer_variant
       FROM public.supplier_offer_variants
@@ -250,7 +306,7 @@ BEGIN
       'offer_id', _offer.id,
       'offer_variant_id', _offer_variant.id,
       'supplier_id', _offer.organization_id,
-      'seller_id', _listing.organization_id,
+      'seller_id', CASE WHEN _purchase_org IS NULL THEN _listing.organization_id ELSE _platform_seller END,
       'stock_owner_id', coalesce(_offer.organization_id, _listing.organization_id),
       'fulfillment_owner_id', NULL,
       'product_id', _product.id,
@@ -259,15 +315,20 @@ BEGIN
       'attributes', _variant.attributes,
       'image', _image,
       'modality', _requested_modality,
-      'unit_price', _listing.retail_price::text,
+      'unit_price', CASE WHEN _purchase_org IS NULL THEN _listing.retail_price::text ELSE _price::text END,
       'quantity', _qty,
-      'subtotal', round(_listing.retail_price * _qty, 2)::text
+      'subtotal', round(_price * _qty, 2)::text,
+      'mixed_group', _option->'group'
     );
     _resolved := _resolved || jsonb_build_array(_line);
-    _subtotal := _subtotal + round(_listing.retail_price * _qty, 2);
+    _subtotal := _subtotal + round(_price * _qty, 2);
   END LOOP;
 
-  PERFORM public.validate_checkout_commercial(_resolved);
+  IF _purchase_org IS NOT NULL THEN
+   _commercial_lines:=public.internal_reseller_commercial_lines(_resolved);
+   PERFORM public.validate_checkout_commercial(_commercial_lines);
+   PERFORM public.internal_purchase_access(_purchase_org,_store.id);
+  END IF;
 
   -- Deterministic owner+variant order avoids multi-item checkout deadlocks.
   FOR _lock IN
@@ -314,11 +375,11 @@ BEGIN
   INSERT INTO public.orders(
     organization_id, store_id, buyer_user_id, buyer_name, buyer_email,
     shipping_address, status, payment_status, currency, subtotal_amount,
-    discount_amount, shipping_amount, total_amount, checkout_idempotency_key, delivery_method, checkout_intent_fingerprint
+    discount_amount, shipping_amount, total_amount, checkout_idempotency_key, delivery_method, checkout_intent_fingerprint, buyer_organization_id
   ) VALUES (
     _store.organization_id, _store.id, _buyer, _buyer_name, _buyer_email,
     CASE WHEN _shipping_address->>'delivery_method'='pickup' THEN NULL ELSE _shipping_address-'delivery_method' END, 'pending_payment', 'pending', 'BRL', _subtotal,
-    0, 0, _subtotal, _idempotency_key, _shipping_address->>'delivery_method', _fingerprint
+    0, 0, _subtotal, _idempotency_key, _shipping_address->>'delivery_method', _fingerprint, _purchase_org
   ) RETURNING id INTO _order_id;
 
   FOR _row IN SELECT value FROM jsonb_array_elements(_resolved) LOOP
@@ -365,6 +426,8 @@ EXCEPTION WHEN lock_not_available OR deadlock_detected THEN
   RAISE EXCEPTION 'CHECKOUT_CONCURRENT_CHANGE';
 WHEN invalid_text_representation THEN
   RAISE EXCEPTION 'INVALID_ITEM';
+WHEN numeric_value_out_of_range THEN
+  RAISE EXCEPTION 'PRICE_UNAVAILABLE';
 WHEN unique_violation THEN
   SELECT id INTO _existing
   FROM public.orders
@@ -376,3 +439,22 @@ WHEN unique_violation THEN
   RAISE;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION public.internal_create_commercial_order(text,jsonb,jsonb,text,uuid) FROM PUBLIC,anon,authenticated,service_role;
+
+-- Existing public API: no new parameter can switch it to supply pricing.
+CREATE OR REPLACE FUNCTION public.create_storefront_order(_store_slug text,_items jsonb,_shipping_address jsonb,_idempotency_key text)
+RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path=public,pg_temp AS $$
+ SELECT public.internal_create_commercial_order(_store_slug,_items,_shipping_address,_idempotency_key,NULL::uuid);
+$$;
+
+CREATE OR REPLACE FUNCTION public.create_reseller_purchase_order(_organization_id uuid,_store_id uuid,_items jsonb,_shipping_address jsonb,_idempotency_key text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,pg_temp AS $$
+DECLARE slug text;
+BEGIN
+ PERFORM public.internal_purchase_access(_organization_id,_store_id);
+ SELECT s.slug INTO slug FROM public.stores s WHERE s.id=_store_id;
+ RETURN public.internal_create_commercial_order(slug,_items,_shipping_address,_idempotency_key,_organization_id);
+END $$;
+REVOKE ALL ON FUNCTION public.create_reseller_purchase_order(uuid,uuid,jsonb,jsonb,text) FROM PUBLIC,anon,authenticated,service_role;
+GRANT EXECUTE ON FUNCTION public.create_reseller_purchase_order(uuid,uuid,jsonb,jsonb,text) TO authenticated;
