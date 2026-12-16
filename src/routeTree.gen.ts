@@ -16,6 +16,7 @@ import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as OportunidadeRouteImport } from './routes/oportunidade'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedComprasRouteImport } from './routes/_authenticated/compras'
+import { Route as AuthenticatedSmartscanRouteImport } from './routes/_authenticated/smartscan'
 import { Route as SSlugRouteImport } from './routes/s.$slug'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminSplatRouteImport } from './routes/_authenticated/admin/$'
@@ -93,6 +94,11 @@ const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
 const AuthenticatedComprasRoute = AuthenticatedComprasRouteImport.update({
   id: '/compras',
   path: '/compras',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSmartscanRoute = AuthenticatedSmartscanRouteImport.update({
+  id: '/smartscan',
+  path: '/smartscan',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const SSlugRoute = SSlugRouteImport.update({
@@ -358,6 +364,7 @@ export interface FileRoutesByFullPath {
   '/oportunidade': typeof OportunidadeRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/compras': typeof AuthenticatedComprasRoute
+  '/smartscan': typeof AuthenticatedSmartscanRoute
   '/s/$slug': typeof SSlugRouteWithChildren
   '/admin/$': typeof AuthenticatedAdminSplatRoute
   '/admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
@@ -409,6 +416,7 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
   '/oportunidade': typeof OportunidadeRoute
   '/compras': typeof AuthenticatedComprasRoute
+  '/smartscan': typeof AuthenticatedSmartscanRoute
   '/s/$slug': typeof SSlugRouteWithChildren
   '/admin/$': typeof AuthenticatedAdminSplatRoute
   '/admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
@@ -463,6 +471,7 @@ export interface FileRoutesById {
   '/oportunidade': typeof OportunidadeRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_authenticated/compras': typeof AuthenticatedComprasRoute
+  '/_authenticated/smartscan': typeof AuthenticatedSmartscanRoute
   '/s/$slug': typeof SSlugRouteWithChildren
   '/_authenticated/admin/$': typeof AuthenticatedAdminSplatRoute
   '/_authenticated/admin/auditoria': typeof AuthenticatedAdminAuditoriaRoute
@@ -517,6 +526,7 @@ export interface FileRouteTypes {
     | '/oportunidade'
     | '/admin'
     | '/compras'
+    | '/smartscan'
     | '/s/$slug'
     | '/admin/$'
     | '/admin/auditoria'
@@ -568,6 +578,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/oportunidade'
     | '/compras'
+    | '/smartscan'
     | '/s/$slug'
     | '/admin/$'
     | '/admin/auditoria'
@@ -621,6 +632,7 @@ export interface FileRouteTypes {
     | '/oportunidade'
     | '/_authenticated/admin'
     | '/_authenticated/compras'
+    | '/_authenticated/smartscan'
     | '/s/$slug'
     | '/_authenticated/admin/$'
     | '/_authenticated/admin/auditoria'
@@ -725,6 +737,13 @@ declare module '@tanstack/react-router' {
       path: '/compras'
       fullPath: '/compras'
       preLoaderRoute: typeof AuthenticatedComprasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/smartscan': {
+      id: '/_authenticated/smartscan'
+      path: '/smartscan'
+      fullPath: '/smartscan'
+      preLoaderRoute: typeof AuthenticatedSmartscanRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/s/$slug': {
@@ -1175,11 +1194,13 @@ const AuthenticatedAdminRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren
   AuthenticatedComprasRoute: typeof AuthenticatedComprasRoute
+  AuthenticatedSmartscanRoute: typeof AuthenticatedSmartscanRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRouteRoute: AuthenticatedAdminRouteRouteWithChildren,
   AuthenticatedComprasRoute: AuthenticatedComprasRoute,
+  AuthenticatedSmartscanRoute: AuthenticatedSmartscanRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

@@ -28,17 +28,19 @@ test("registered reseller migrations exactly preserve reviewed incremental sourc
   }
 });
 
-test("catalog dependencies precede checkout in the existing 40-phase offline plan", async () => {
+test("catalog dependencies precede checkout in the incremental offline plan", async () => {
   const all = await sources();
-  assert.equal(all.length, 36);
+  assert.equal(all.length, 37);
   const plan = migrationPlan(all);
-  assert.equal(plan.length, 40);
+  assert.equal(plan.length, 41);
   assert.equal(plan.filter((entry) => entry.phase === "enum").length, 4);
-  assert.deepEqual(
-    plan.slice(-2).map((entry) => entry.file),
-    registered.map(([file]) => file),
+  const catalogIndex = plan.findIndex((entry) => entry.file === registered[0][0]);
+  const checkoutIndex = plan.findIndex((entry) => entry.file === registered[1][0]);
+  const smartScanIndex = plan.findIndex(
+    (entry) => entry.file === "20261216200637_smartscan_intelligent_catalogation.sql",
   );
-  assert.ok(plan.slice(-2).every((entry) => entry.phase === "body"));
+  assert.ok(catalogIndex >= 0 && checkoutIndex > catalogIndex && smartScanIndex > checkoutIndex);
+  assert.equal(plan[smartScanIndex]?.phase, "body");
 });
 
 test("catalog-confirmed checkout retry skips committed phases and rejects changed sources", async () => {

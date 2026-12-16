@@ -33,6 +33,7 @@ import {
   FileText,
   GraduationCap,
   Sparkles,
+  ScanLine,
   Workflow,
   Lightbulb,
   CreditCard,
@@ -69,6 +70,7 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: "Catálogo",
     items: [
+      { label: "SmartScan", icon: ScanLine, to: "/smartscan" },
       { label: "Produtos", icon: Package, to: "/admin/produtos" },
       { label: "Categorias", icon: FolderTree, to: "/admin/categorias" },
       { label: "Marcas", icon: Tag, to: "/admin/marcas" },
