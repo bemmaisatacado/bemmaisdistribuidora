@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { analyzeSmartScanImages, SmartScanAiError } from "./openai.server";
 import { smartScanAnalysisSchema, smartScanCommitSchema } from "./schema";
@@ -135,7 +136,7 @@ async function copyCommittedMedia(rpc: RpcClient, sessionId: string) {
  * authorization, image access and OpenAI credentials remain server-side.
  */
 export const analyzeSmartScan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .inputValidator((data: unknown) => analysisInput.parse(data))
   .handler(async ({ data, context }) => {
     await assertSmartScanEnabled();
@@ -203,7 +204,7 @@ export const analyzeSmartScan = createServerFn({ method: "POST" })
 
 /** Commits the reviewed Product Master and its first ledger movement atomically. */
 export const commitSmartScan = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .inputValidator((data: unknown) => commitInput.parse(data))
   .handler(async ({ data, context }) => {
     const rpc = callerRpc(context.supabase);
