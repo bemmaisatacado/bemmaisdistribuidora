@@ -1,6 +1,11 @@
 import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
-import { catalogPhotoInput, catalogPhotoSuggestion, catalogPhotoBytesValid } from "./catalog-photo";
+import {
+  catalogPhotoInput,
+  catalogPhotoSuggestion,
+  catalogPhotoWireSuggestion,
+  catalogPhotoBytesValid,
+} from "./catalog-photo";
 export function validateCatalogPhotoPayload(value: unknown) {
   const parsed = catalogPhotoInput.parse(value);
   for (const image of parsed.images) {
@@ -43,7 +48,7 @@ export async function completeCatalogPhoto(opts: {
         ],
       },
     ],
-    text: { format: zodTextFormat(catalogPhotoSuggestion, "catalog_photo_suggestion") },
+    text: { format: zodTextFormat(catalogPhotoWireSuggestion, "catalog_photo_suggestion") },
   });
   if (!response.output_parsed) throw new Error("CATALOG_PHOTO_UNAVAILABLE");
   return {

@@ -2,7 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
-import { catalogPhotoInput, catalogPhotoSuggestion, CATALOG_PHOTO_FEATURE } from "./catalog-photo";
+import {
+  catalogPhotoInput,
+  catalogPhotoSuggestion,
+  CATALOG_PHOTO_FEATURE,
+  catalogPhotoFailure,
+} from "./catalog-photo";
 export const suggestCatalogPhoto = createServerFn({ method: "POST" })
   .middleware([attachSupabaseAuth, requireSupabaseAuth])
   .validator((value: unknown) => catalogPhotoInput.parse(value))
@@ -30,7 +35,7 @@ export const suggestCatalogPhoto = createServerFn({ method: "POST" })
         usageId: usage.id,
       });
       return catalogPhotoSuggestion.parse(JSON.parse(text));
-    } catch {
+    } catch (error) {
       if (usageId !== null) {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         await supabaseAdmin
@@ -40,8 +45,6 @@ export const suggestCatalogPhoto = createServerFn({ method: "POST" })
           .eq("user_id", context.userId)
           .eq("feature_key", CATALOG_PHOTO_FEATURE);
       }
-      throw new Error(
-        "Não foi possível analisar as fotos. Verifique acesso, limite de uso e configuração da IA com o administrador. O cadastro manual continua disponível.",
-      );
+      throw new Error(catalogPhotoFailure(error));
     }
   });

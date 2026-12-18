@@ -14,33 +14,37 @@ export const catalogPhotoInput = z
       .max(2),
   })
   .strict();
-const nullableLabel = z.string().trim().max(180).nullable();
-export const catalogPhotoSuggestion = z
-  .object({
-    name: nullableLabel,
-    reference: nullableLabel,
-    brand: nullableLabel,
-    category: nullableLabel,
-    description: z.string().trim().max(8000).nullable(),
-    shortDescription: z.string().trim().max(320).nullable(),
-    attributes: z
-      .array(
-        z
-          .object({
-            code: z
-              .string()
-              .trim()
-              .min(1)
-              .max(60)
-              .regex(/^[a-z][a-z0-9_]*$/),
-            value: z.string().trim().min(1).max(160),
-          })
-          .strict(),
-      )
-      .max(20),
-    notes: z.array(z.string().trim().max(400)).max(10),
-  })
-  .strict();
+// Structured Outputs must contain validation only; normalize after decoding.
+function photoSuggestionSchema(normalize: boolean) {
+  const text = () => (normalize ? z.string().trim() : z.string());
+  const label = text().max(180).nullable();
+  return z
+    .object({
+      name: label,
+      reference: label,
+      brand: label,
+      category: label,
+      description: text().max(8000).nullable(),
+      shortDescription: text().max(320).nullable(),
+      attributes: z
+        .array(
+          z
+            .object({
+              code: text()
+                .min(1)
+                .max(60)
+                .regex(/^[a-z][a-z0-9_]*$/),
+              value: text().min(1).max(160),
+            })
+            .strict(),
+        )
+        .max(20),
+      notes: z.array(text().max(400)).max(10),
+    })
+    .strict();
+}
+export const catalogPhotoSuggestion = photoSuggestionSchema(true);
+export const catalogPhotoWireSuggestion = photoSuggestionSchema(false);
 export type CatalogPhotoSuggestion = z.infer<typeof catalogPhotoSuggestion>;
 export function matchingCatalogReference(
   name: string | null,
@@ -74,4 +78,25 @@ export function catalogPhotoBytesValid(mime: string, bytes: Uint8Array) {
       [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value)) ||
     (mime === "image/webp" && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP")
   );
+}
+
+/** Allowlisted diagnostics: never forward provider messages, keys or response bodies. */
+export function catalogPhotoFailure(error: unknown) {
+  const record =
+    typeof error === "object" && error !== null ? (error as Record<string, unknown>) : {};
+  const status = record.status,
+    code = record.code;
+  if (code === "insufficient_quota")
+    return "IA indisponível: verifique os créditos da API OpenAI (AI_QUOTA).";
+  if (status === 401)
+    return "A chave da OpenAI não foi aceita (AI_CREDENTIALS). Avise o administrador.";
+  if (status === 404 || code === "model_not_found")
+    return "O modelo configurado não está disponível para esta conta (AI_MODEL). Avise o administrador.";
+  if (status === 403)
+    return "A conta OpenAI não autorizou esta operação (AI_ACCESS). Avise o administrador.";
+  if (status === 429)
+    return "Limite temporário da OpenAI atingido (AI_RATE_LIMIT). Tente novamente mais tarde.";
+  if (status === 400)
+    return "A OpenAI recusou o formato da solicitação (AI_REQUEST). Avise o administrador.";
+  return "Não foi possível analisar as fotos (AI_UNAVAILABLE). Verifique acesso, limite de uso e configuração com o administrador. O cadastro manual continua disponível.";
 }

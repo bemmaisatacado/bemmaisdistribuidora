@@ -1,3 +1,6 @@
+import { catalogPhotoFailure } from "../src/lib/smartscan/catalog-photo.ts";
+import { zodTextFormat } from "openai/helpers/zod";
+import { catalogPhotoWireSuggestion } from "../src/lib/smartscan/catalog-photo.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -127,4 +130,26 @@ test("catalog-only users are redirected away from operational SmartScan", () => 
   assert.match(text, /redirect/);
   assert.match(text, /admin\/produtos/);
   assert.match(source("src/routes/_authenticated/admin/produtos.tsx"), /Cadastrar por foto/);
+});
+
+test("OpenAI SDK accepts the actual wire schema and normalization runs after parsing", () => {
+  const format = zodTextFormat(catalogPhotoWireSuggestion, "catalog_photo_suggestion");
+  assert.equal(format.type, "json_schema");
+  assert.equal(format.strict, true);
+  const wire = catalogPhotoWireSuggestion.parse({ ...suggestion, name: "  Tênis  " });
+  assert.equal(wire.name, "  Tênis  ");
+  assert.equal(catalogPhotoSuggestion.parse(wire).name, "Tênis");
+});
+
+test("provider diagnostics distinguish credentials, model and quota without leaking keys", () => {
+  assert.match(
+    catalogPhotoFailure({ status: 401, message: "private-key-value" }),
+    /AI_CREDENTIALS/,
+  );
+  assert.match(catalogPhotoFailure({ status: 404, code: "model_not_found" }), /AI_MODEL/);
+  assert.match(catalogPhotoFailure({ status: 429, code: "insufficient_quota" }), /AI_QUOTA/);
+  assert.equal(
+    catalogPhotoFailure(new Error("private-key-value")).includes("private-key-value"),
+    false,
+  );
 });
