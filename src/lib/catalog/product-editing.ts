@@ -56,6 +56,7 @@ export const isCategoryChangeBlocked = (
   nextCategoryId: string | null,
   variants: readonly Pick<EditableProductVariant, "attributes">[],
 ) =>
+  currentCategoryId !== null &&
   currentCategoryId !== nextCategoryId &&
   variants.some((variant) => Object.keys(variant.attributes).length > 0);
 

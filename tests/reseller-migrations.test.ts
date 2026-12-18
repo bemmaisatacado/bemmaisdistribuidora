@@ -30,9 +30,9 @@ test("registered reseller migrations exactly preserve reviewed incremental sourc
 
 test("catalog dependencies precede checkout in the incremental offline plan", async () => {
   const all = await sources();
-  assert.equal(all.length, 42);
+  assert.equal(all.length, 43);
   const plan = migrationPlan(all);
-  assert.equal(plan.length, 46);
+  assert.equal(plan.length, 47);
   assert.equal(plan.filter((entry) => entry.phase === "enum").length, 4);
   const catalogIndex = plan.findIndex((entry) => entry.file === registered[0][0]);
   const checkoutIndex = plan.findIndex((entry) => entry.file === registered[1][0]);

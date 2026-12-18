@@ -1,6 +1,8 @@
 // @ts-nocheck -- generated database types are out of date with the live schema
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useCatalogAdmin } from "@/lib/admin/use-catalog-admin";
+import { ProductRemovalButton } from "@/components/admin/ProductRemovalButton";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Copy, Grid2X2, List, PackagePlus, Plus } from "lucide-react";
@@ -57,10 +59,20 @@ export const Route = createFileRoute("/_authenticated/admin/produtos")({
   validateSearch: (search: Record<string, unknown>): { capturar?: boolean } => ({
     capturar: captureRequested(search.capturar),
   }),
-  component: Products,
+  component: ProductRoute,
 });
 
+function ProductRoute() {
+  const child = useRouterState({
+    select: (state) =>
+      state.matches.some((match) => match.routeId === "/_authenticated/admin/produtos/$productId"),
+  });
+  return child ? <Outlet /> : <Products />;
+}
+
 function Products() {
+  const { user } = Route.useRouteContext();
+  const admin = useCatalogAdmin(user.id);
   const catalogRefs = useCatalogRefs();
   const { capturar } = Route.useSearch();
   const [page, setPage] = useState(0),
@@ -116,12 +128,12 @@ function Products() {
   const metrics = useMemo(
     () => ({
       total: globalMetrics.data?.total ?? 0,
-      active: rows.filter((r: any) => r.status === "active").length,
-      draft: rows.filter((r: any) => r.status === "draft").length,
-      noImage: rows.filter((r: any) => !r.product_media?.[0]?.count && !r.images?.length).length,
-      noOffer: rows.filter((r: any) => !r.supplier_offers?.[0]?.count).length,
+      active: globalMetrics.data?.active ?? 0,
+      draft: globalMetrics.data?.draft ?? 0,
+      noImage: globalMetrics.data?.without_image ?? 0,
+      noOffer: globalMetrics.data?.without_offer ?? 0,
     }),
-    [globalMetrics.data, rows],
+    [globalMetrics.data],
   );
   const archive = useMutation({
     mutationFn: async (product: { id: string; status: Status }) => {
@@ -138,10 +150,18 @@ function Products() {
   });
   const duplicate = useMutation({
     mutationFn: async (r: any) => {
+      const variants = await supabase
+        .from("product_variants")
+        .select("attributes,is_active")
+        .eq("product_id", r.id);
+      if (variants.error) throw variants.error;
       const { error } = await db.rpc("create_product_master", {
         _name: `${r.name} (cópia)`,
         _slug: `${r.slug}-copia`,
-        _variants: r.product_variants.map((v: any) => ({ attributes: {}, is_active: v.is_active })),
+        _variants: (variants.data ?? []).map((v) => ({
+          attributes: v.attributes,
+          is_active: v.is_active,
+        })),
       });
       if (error) throw error;
     },
@@ -151,9 +171,10 @@ function Products() {
     <div className="flex justify-end gap-1">
       <Link to="/admin/produtos/$productId" params={{ productId: r.id }}>
         <Btn variant="outline" className="h-8 text-xs">
-          Ver
+          Editar produto
         </Btn>
       </Link>
+      {admin.data === true && <ProductRemovalButton product={r} />}
       <Btn variant="ghost" title="Duplicar" onClick={() => duplicate.mutate(r)}>
         <Copy className="h-4 w-4" />
       </Btn>
@@ -288,18 +309,18 @@ function Products() {
                 label: "Marca / categoria",
                 render: (r) => (
                   <span>
-                    {r.brands?.name || "Sem marca"}
+                    {r.brand_name || "Sem marca"}
                     <br />
-                    <small>{r.categories?.name || "Sem categoria"}</small>
+                    <small>{r.category_name || "Sem categoria"}</small>
                   </span>
                 ),
               },
               {
                 key: "sku",
                 label: "Variantes / SKUs",
-                render: (r) => r.product_variants?.length ?? 0,
+                render: (r) => r.variant_count ?? 0,
               },
-              { key: "offer", label: "Ofertas", render: (r) => r.supplier_offers?.[0]?.count ?? 0 },
+              { key: "offer", label: "Ofertas", render: (r) => r.offer_count ?? 0 },
               { key: "status", label: "Status", render: (r) => <Badge value={r.status} /> },
               { key: "a", label: "", className: "text-right", render: actions },
             ]}
@@ -316,14 +337,13 @@ function Products() {
                     <div>
                       <h2 className="font-semibold">{r.name}</h2>
                       <p className="text-xs text-muted-foreground">
-                        {r.brands?.name || "Sem marca"} · {r.categories?.name || "Sem categoria"}
+                        {r.brand_name || "Sem marca"} · {r.category_name || "Sem categoria"}
                       </p>
                     </div>
                     <Badge value={r.status} />
                   </div>
                   <p className="mt-5 text-sm">
-                    {r.product_variants?.length ?? 0} variantes ·{" "}
-                    {r.supplier_offers?.[0]?.count ?? 0} ofertas
+                    {r.variant_count ?? 0} variantes · {r.offer_count ?? 0} ofertas
                   </p>
                   {actions(r)}
                 </article>

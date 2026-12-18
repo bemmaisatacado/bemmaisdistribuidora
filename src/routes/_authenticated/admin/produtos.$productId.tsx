@@ -1,4 +1,8 @@
 // @ts-nocheck -- generated database types are out of date with the live schema
+import { useCatalogAdmin } from "@/lib/admin/use-catalog-admin";
+import { ProductRemovalButton } from "@/components/admin/ProductRemovalButton";
+import { ProductCommercialPanel } from "@/components/admin/ProductCommercialPanel";
+import { groceryCategories } from "@/lib/smartscan/grocery-capture";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -96,6 +100,7 @@ type ProductContentBlock = {
 type ProductMedia = {
   id: string;
   storage_path: string;
+  preview_url?: string | null;
   alt_text: string | null;
   variant_id: string | null;
   sort_order: number;
@@ -136,9 +141,13 @@ export const Route = createFileRoute("/_authenticated/admin/produtos/$productId"
 
 function Product360() {
   const { productId } = Route.useParams();
+  const { user } = Route.useRouteContext();
+  const admin = useCatalogAdmin(user.id);
+  const isAdmin = admin.data === true;
   const [tab, setTab] = useState("Resumo");
   const q = useQuery({
-    queryKey: ["product-360", productId],
+    queryKey: ["product-360", productId, user.id, isAdmin],
+    enabled: admin.isSuccess,
     queryFn: async () => {
       const [product, variants, media, offers, listings, activity, blocks] = await Promise.all([
         db
@@ -153,27 +162,48 @@ function Product360() {
           .eq("product_id", productId)
           .order("is_primary", { ascending: false })
           .order("sort_order"),
-        db
-          .from("supplier_offers")
-          .select("id,status,modalities,moq,lead_time_days,organizations(name)")
-          .eq("product_id", productId),
-        db
-          .from("store_listings")
-          .select("id,status,visibility,retail_price,stores(name,slug,status)")
-          .eq("product_id", productId),
-        db
-          .from("audit_logs")
-          .select("id,occurred_at,action,actor_id,before_data,after_data")
-          .eq("entity_id", productId)
-          .order("occurred_at", { ascending: false })
-          .limit(30),
+        isAdmin
+          ? db
+              .from("supplier_offers")
+              .select("id,status,modalities,moq,lead_time_days,organizations(name)")
+              .eq("product_id", productId)
+          : Promise.resolve({ data: [], error: null }),
+        isAdmin
+          ? db
+              .from("store_listings")
+              .select("id,is_published,retail_price,stores(name,slug,status)")
+              .eq("product_id", productId)
+          : Promise.resolve({ data: [], error: null }),
+        isAdmin
+          ? db
+              .from("audit_logs")
+              .select("id,occurred_at,action,actor_id,before_data,after_data")
+              .eq("entity_id", productId)
+              .order("occurred_at", { ascending: false })
+              .limit(30)
+          : Promise.resolve({ data: [], error: null }),
         db.from("product_content_blocks").select("*").eq("product_id", productId).order("position"),
       ]);
-      if (product.error) throw product.error;
+      for (const result of [
+        product,
+        variants,
+        media,
+        blocks,
+        ...(isAdmin ? [offers, listings, activity] : []),
+      ])
+        if (result.error) throw result.error;
+      const paths = (media.data ?? []).map((m) => m.storage_path);
+      const signed = paths.length
+        ? await db.storage.from("product-media").createSignedUrls(paths, 600)
+        : null;
+      const previews = new Map((signed?.data ?? []).map((item) => [item.path, item.signedUrl]));
       return {
         product: product.data,
         variants: variants.data ?? [],
-        media: media.data ?? [],
+        media: (media.data ?? []).map((m) => ({
+          ...m,
+          preview_url: previews.get(m.storage_path) ?? null,
+        })),
         offers: offers.data ?? [],
         listings: listings.data ?? [],
         activity: activity.data ?? [],
@@ -181,15 +211,29 @@ function Product360() {
       };
     },
   });
-  if (q.isLoading) return <main className="p-8">Carregando produto…</main>;
+  if (admin.isLoading || q.isLoading) return <main className="p-8">Carregando produto…</main>;
+  if (admin.error || q.error)
+    return (
+      <main className="space-y-3 p-5">
+        <ErrorNote error={admin.error || q.error} />
+        <Btn
+          onClick={() => {
+            void admin.refetch();
+            void q.refetch();
+          }}
+        >
+          Tentar novamente
+        </Btn>
+      </main>
+    );
   if (!q.data) return <main className="p-8">Produto não encontrado.</main>;
   const d = q.data,
     p = d.product,
-    primary = d.media[0]?.storage_path || p.images?.[0];
+    primary = d.media[0]?.preview_url || p.images?.[0];
   const health = [
     !d.media.length && "Sem imagem",
     !d.variants.some((v: ProductVariant) => v.is_active) && "Sem SKU ativo",
-    !d.offers.length && "Sem oferta",
+    isAdmin && !d.offers.length && "Sem oferta",
     !p.description && "Descrição incompleta",
   ].filter(Boolean);
   return (
@@ -206,9 +250,17 @@ function Product360() {
           </>
         }
         actions={
-          <Link to="/admin/produtos">
-            <Btn variant="outline">Voltar ao catálogo</Btn>
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {isAdmin && (
+              <ProductRemovalButton
+                product={p}
+                onRemoved={() => window.location.assign("/admin/produtos")}
+              />
+            )}
+            <Link to="/admin/produtos">
+              <Btn variant="outline">Voltar ao catálogo</Btn>
+            </Link>
+          </div>
         }
       />
       <div className="flex gap-2 overflow-x-auto border-b pb-2">
@@ -217,23 +269,22 @@ function Product360() {
           "Variantes/SKUs",
           "Mídia",
           "Conteúdo da Página",
-          "Ofertas",
-          "Lojas",
-          "Estoque",
-          "Atividade",
+          ...(isAdmin ? ["Comercial", "Ofertas", "Lojas", "Estoque", "Atividade"] : []),
         ].map((x) => (
           <Btn key={x} variant={tab === x ? "default" : "outline"} onClick={() => setTab(x)}>
-            {x}
+            {x === "Resumo" ? "Cadastro completo" : x}
           </Btn>
         ))}
       </div>
       {tab === "Resumo" ? (
         <div className="grid gap-5 lg:grid-cols-2">
-          <ProductLifecycleManager
-            product={p as ProductMaster}
-            variants={d.variants as ProductVariant[]}
-            reload={q.refetch}
-          />
+          {isAdmin && (
+            <ProductLifecycleManager
+              product={p as ProductMaster}
+              variants={d.variants as ProductVariant[]}
+              reload={q.refetch}
+            />
+          )}
           <Panel title="Informações">
             <div className="space-y-2 p-5 text-sm">
               <p>{p.short_description || p.description || "Sem descrição."}</p>
@@ -257,11 +308,17 @@ function Product360() {
               )}
             </div>
           </Panel>
-          <ProductMasterEditor
-            product={p as ProductMaster}
-            variants={d.variants as ProductVariant[]}
-            reload={q.refetch}
-          />
+          {isAdmin || p.status === "draft" ? (
+            <ProductMasterEditor
+              product={p as ProductMaster}
+              variants={d.variants as ProductVariant[]}
+              reload={q.refetch}
+            />
+          ) : (
+            <Panel title="Somente leitura">
+              <p className="p-5 text-sm">Seu perfil pode editar apenas produtos em rascunho.</p>
+            </Panel>
+          )}
         </div>
       ) : null}
       {tab === "Variantes/SKUs" ? (
@@ -287,7 +344,14 @@ function Product360() {
           reload={q.refetch}
         />
       ) : null}
-      {tab === "Ofertas" ? (
+      {isAdmin && tab === "Comercial" && (
+        <ProductCommercialPanel
+          productId={productId}
+          actorId={user.id}
+          onSaved={() => q.refetch()}
+        />
+      )}
+      {isAdmin && tab === "Ofertas" ? (
         <Panel title="Ofertas de fornecedores">
           <div className="space-y-2 p-5">
             {d.offers.length ? (
@@ -312,7 +376,7 @@ function Product360() {
           </div>
         </Panel>
       ) : null}
-      {tab === "Lojas" ? (
+      {isAdmin && tab === "Lojas" ? (
         <Panel title="Lojas que usam este produto">
           <div className="space-y-2 p-5">
             {d.listings.length ? (
@@ -325,9 +389,9 @@ function Product360() {
                 }) => (
                   <div key={l.id} className="flex justify-between rounded-lg border p-3">
                     <span>
-                      {l.stores?.name || "Loja"} · {l.visibility}
+                      {l.stores?.name || "Loja"} · {l.is_published ? "Publicado" : "Rascunho"}
                     </span>
-                    <Badge value={l.status} />
+                    <Badge value={l.is_published ? "active" : "draft"} />
                   </div>
                 ),
               )
@@ -337,8 +401,10 @@ function Product360() {
           </div>
         </Panel>
       ) : null}
-      {tab === "Estoque" ? <ProductInventory variants={d.variants as ProductVariant[]} /> : null}
-      {tab === "Atividade" ? (
+      {isAdmin && tab === "Estoque" ? (
+        <ProductInventory variants={d.variants as ProductVariant[]} />
+      ) : null}
+      {isAdmin && tab === "Atividade" ? (
         <Panel title="Atividade">
           <div className="space-y-2 p-5">
             {d.activity.length ? (
@@ -863,7 +929,8 @@ function ProductMasterEditor({
           >
             <CatalogReferencePicker
               kind="category"
-              items={refs.data?.categories ?? []}
+              items={groceryCategories(refs.data?.categories ?? [])}
+              defaultParentId={refs.data?.categories.find((c) => c.slug === "supermercado")?.id}
               value={draft.categoryId}
               onChange={(id) =>
                 setDraft((current) => selectCatalogReference(current, "categoryId", id))
@@ -1294,7 +1361,7 @@ function MediaManager({
         {media.map((m: ProductMedia, i: number) => (
           <div key={m.id} className="rounded-xl border p-3">
             <img
-              src={m.storage_path}
+              src={m.preview_url ?? undefined}
               alt=""
               className="aspect-square w-full rounded-lg object-cover"
             />
@@ -1515,7 +1582,19 @@ function ContentManager({
       )}
       <Panel title="Preview">
         <div className="p-5">
-          <ProductRichContent blocks={visibleContentBlocks(blocks)} />
+          <ProductRichContent
+            blocks={visibleContentBlocks(blocks).map((block) => ({
+              ...block,
+              config: Object.fromEntries(
+                Object.entries(block.config).map(([key, value]) => [
+                  key,
+                  typeof value === "string"
+                    ? (media.find((m) => m.storage_path === value)?.preview_url ?? value)
+                    : value,
+                ]),
+              ),
+            }))}
+          />
         </div>
       </Panel>
     </div>
@@ -1618,7 +1697,14 @@ function BasicBlockForm({
               ))}
             </select>
             {config.image && (
-              <img src={String(config.image)} alt="" className="h-24 w-24 object-cover" />
+              <img
+                src={
+                  media.find((m) => m.storage_path === String(config.image))?.preview_url ??
+                  String(config.image)
+                }
+                alt=""
+                className="h-24 w-24 object-cover"
+              />
             )}
             <input
               placeholder="Alt text"
@@ -1663,7 +1749,14 @@ function BasicBlockForm({
               </select>
             </label>
             {config.image && (
-              <img src={String(config.image)} alt="" className="h-24 w-24 object-cover" />
+              <img
+                src={
+                  media.find((m) => m.storage_path === String(config.image))?.preview_url ??
+                  String(config.image)
+                }
+                alt=""
+                className="h-24 w-24 object-cover"
+              />
             )}
             <label>
               Posição
@@ -1708,7 +1801,14 @@ function BasicBlockForm({
               </select>
             </label>
             {config.left_image && (
-              <img src={String(config.left_image)} alt="" className="h-24 w-24 object-cover" />
+              <img
+                src={
+                  media.find((m) => m.storage_path === String(config.left_image))?.preview_url ??
+                  String(config.left_image)
+                }
+                alt=""
+                className="h-24 w-24 object-cover"
+              />
             )}
             <input
               placeholder="Alt da imagem 1"
@@ -1734,7 +1834,14 @@ function BasicBlockForm({
               </select>
             </label>
             {config.right_image && (
-              <img src={String(config.right_image)} alt="" className="h-24 w-24 object-cover" />
+              <img
+                src={
+                  media.find((m) => m.storage_path === String(config.right_image))?.preview_url ??
+                  String(config.right_image)
+                }
+                alt=""
+                className="h-24 w-24 object-cover"
+              />
             )}
             <input
               placeholder="Alt da imagem 2"
