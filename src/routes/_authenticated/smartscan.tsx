@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment */
 // @ts-nocheck -- SmartScan tables are introduced by the pending incremental migration.
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -24,7 +24,13 @@ import {
   type SmartScanAnalysis,
 } from "@/lib/smartscan/schema";
 
-export const Route = createFileRoute("/_authenticated/smartscan")({ component: SmartScan });
+export const Route = createFileRoute("/_authenticated/smartscan")({
+  beforeLoad: async ({ context }) => {
+    const result = await supabase.rpc("is_catalog_editor", { _uid: context.user.id });
+    if (!result.error && result.data === true) throw redirect({ to: "/admin/produtos" });
+  },
+  component: SmartScan,
+});
 
 type UploadedImage = {
   id: string;

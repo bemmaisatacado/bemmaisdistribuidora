@@ -120,3 +120,11 @@ test("photo confirmation never submits automatically and preserves manual altern
   assert.doesNotMatch(text, /create_product_master|unitCost|locationCode/);
   assert.equal(text.includes(".rpc("), false);
 });
+
+test("catalog-only users are redirected away from operational SmartScan", () => {
+  const text = source("src/routes/_authenticated/smartscan.tsx");
+  assert.match(text, /is_catalog_editor/);
+  assert.match(text, /redirect/);
+  assert.match(text, /admin\/produtos/);
+  assert.match(source("src/routes/_authenticated/admin/produtos.tsx"), /Cadastrar por foto/);
+});

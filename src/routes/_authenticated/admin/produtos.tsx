@@ -162,6 +162,7 @@ function Products() {
         description="Identidade global separada de ofertas, custos e lojas."
         actions={
           <>
+            <Btn onClick={() => setCreate("quick")}>Cadastrar por foto</Btn>
             <Btn variant="outline" onClick={() => setCreate("quick")}>
               <PackagePlus className="h-4 w-4" /> Cadastro rápido
             </Btn>
