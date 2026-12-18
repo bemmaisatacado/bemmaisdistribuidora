@@ -80,3 +80,7 @@ export function captureError(message?: string) {
     errors[message ?? ""] ?? "Não foi possível salvar. Seus dados continuam aqui; tente novamente."
   );
 }
+
+export function captureRequested(value: unknown) {
+  return value === true || value === 1 || value === "1";
+}

@@ -14,6 +14,8 @@
 
 ## Validação desta entrega
 
-264 testes Node aprovados, typecheck e build Vercel aprovados. Lint dos arquivos novos/auxiliares aprovado; produtos.tsx mantém o erro preexistente ban-ts-comment na primeira linha, sem nova supressão.
+265 testes Node aprovados, typecheck e build Vercel aprovados. Lint dos arquivos novos/auxiliares aprovado; produtos.tsx mantém o erro preexistente ban-ts-comment na primeira linha, sem nova supressão.
 
 Migration restrita aplicada no projeto confirmado pdufhqrfdflwhsfunmpa e registrada como 20261218180915; histórico passou de 15 para 16 entradas. Criou 12 marcas e 25 categorias reais, sem produtos ou saldos de teste. Conferidos catálogo=true, entrada inicial=true, admin=false, estoque geral=false e financeiro=false para Nunes. Função anônima sem EXECUTE; RLS habilitada; chamadas inválidas e sem identidade rejeitadas em transação revertida. Isso não homologa concorrência/rollback operacional completo, que segue pendente em ambiente isolado.
+
+QA no perfil real do Nunes: identificação de foto, categoria sugerida, descrição, navegação, pular contagem, busca web com quatro candidatos e download/preview validado passaram. Nenhum cadastro ou saldo foi criado no teste. Largura de 390 px sem overflow horizontal. Foto e contagem não foram confirmadas como dados reais.

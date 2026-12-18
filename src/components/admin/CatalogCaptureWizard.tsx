@@ -289,24 +289,33 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
               )}
               {step === 3 && (
                 <div className="space-y-5">
-                  <label className="block">
-                    Marca
+                  <details className="rounded-xl bg-secondary p-4">
+                    <summary className="min-h-11 cursor-pointer font-medium">
+                      Marca:{" "}
+                      {refs.data?.brands.find((b) => b.id === brand)?.name ?? "não informada"}
+                      <span className="ml-2 text-sm text-primary">Escolher / alterar</span>
+                    </summary>
                     <CatalogReferencePicker
                       kind="brand"
                       items={refs.data?.brands ?? []}
                       value={brand}
                       onChange={setBrand}
                     />
-                  </label>
-                  <label className="block">
-                    Categoria
+                  </details>
+                  <details className="rounded-xl bg-secondary p-4">
+                    <summary className="min-h-11 cursor-pointer font-medium">
+                      Categoria:{" "}
+                      {refs.data?.categories.find((c) => c.id === category)?.name ??
+                        "não informada"}
+                      <span className="ml-2 text-sm text-primary">Escolher / alterar</span>
+                    </summary>
                     <CatalogReferencePicker
                       kind="category"
                       items={refs.data?.categories ?? []}
                       value={category}
                       onChange={setCategory}
                     />
-                  </label>
+                  </details>
                   <label className="block">
                     Modelo / referência
                     <TextInput

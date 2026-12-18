@@ -40,6 +40,7 @@ import {
   lifecycleTransitionRequest,
 } from "@/lib/catalog/product-lifecycle";
 import { useCatalogRefs } from "@/lib/admin/queries";
+import { captureRequested } from "@/lib/smartscan/catalog-capture";
 import { CatalogCaptureWizard } from "@/components/admin/CatalogCaptureWizard";
 import { CatalogPhotoAssistant } from "@/components/admin/CatalogPhotoAssistant";
 import {
@@ -54,7 +55,7 @@ const db: any = supabase;
 type DuplicateCandidateWithPreview = ProductDuplicateCandidate & { imageUrl: string | null };
 export const Route = createFileRoute("/_authenticated/admin/produtos")({
   validateSearch: (search: Record<string, unknown>): { capturar?: boolean } => ({
-    capturar: search.capturar === "1" || search.capturar === true,
+    capturar: captureRequested(search.capturar),
   }),
   component: Products,
 });

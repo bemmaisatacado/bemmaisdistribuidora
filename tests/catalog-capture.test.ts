@@ -1,3 +1,4 @@
+import { captureRequested } from "../src/lib/smartscan/catalog-capture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -207,4 +208,10 @@ test("phone workflow uses native camera and separate gallery, optional skip and 
 test("capture errors do not expose SQL internals or private provider diagnostics", () => {
   assert.match(captureError("CATALOG_CAPTURE_DUPLICATE"), /Já existe/);
   assert.equal(captureError("secret internals").includes("secret"), false);
+});
+
+test("direct capture link accepts numeric router search and rejects false flags", () => {
+  for (const value of [1, "1", true]) assert.equal(captureRequested(value), true);
+  for (const value of [0, "0", false, "false", undefined, null, {}])
+    assert.equal(captureRequested(value), false);
 });
