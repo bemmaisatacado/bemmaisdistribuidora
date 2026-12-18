@@ -113,7 +113,7 @@ test("review fills existing wizard and saves draft through existing RPC without 
   assert.match(wizard, /attributes:.*photoAttributes/);
   assert.match(wizard, /create_product_master/);
   assert.doesNotMatch(wizard, /smartscan_commit_catalog|inventory_movements/);
-  assert.match(wizard, /há fotos pendentes/);
+  assert.doesNotMatch(wizard, /photoFiles|product_media|storage.*upload/);
 });
 test("photo confirmation never submits automatically and preserves manual alternative", () => {
   const text = source("src/components/admin/CatalogPhotoAssistant.tsx");
@@ -152,4 +152,12 @@ test("provider diagnostics distinguish credentials, model and quota without leak
     catalogPhotoFailure(new Error("private-key-value")).includes("private-key-value"),
     false,
   );
+});
+
+test("camera uses a directly tappable native file input and never saves the capture as product media", () => {
+  const text = source("src/components/admin/CatalogPhotoAssistant.tsx");
+  assert.match(text, /capture="environment"/);
+  assert.match(text, /absolute inset-0/);
+  assert.doesNotMatch(text, /camera.current|ref=\{camera\}|onApply\(suggestion, images\)/);
+  assert.match(text, /nunca vira foto oficial/);
 });

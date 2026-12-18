@@ -358,8 +358,7 @@ function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () 
     refs = useCatalogRefs();
   const [description, setDescription] = useState(""),
     [shortDescription, setShortDescription] = useState(""),
-    [photoAttributes, setPhotoAttributes] = useState<Record<string, string>>({}),
-    [photoFiles, setPhotoFiles] = useState<File[]>([]);
+    [photoAttributes, setPhotoAttributes] = useState<Record<string, string>>({});
   const [step, setStep] = useState(0),
     [name, setName] = useState(""),
     [reference, setReference] = useState(""),
@@ -420,7 +419,7 @@ function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () 
         throw new Error(
           "Selecione valores para todos os atributos de variante antes de criar o produto.",
         );
-      const { data: productId, error } = await db.rpc("create_product_master", {
+      const { error } = await db.rpc("create_product_master", {
         _name: name,
         _description: description || null,
         _short_description: shortDescription || null,
@@ -437,38 +436,11 @@ function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () 
         })),
       });
       if (error) throw error;
-      let failed = 0;
-      for (let index = 0; index < photoFiles.length; index++) {
-        try {
-          const file = photoFiles[index],
-            path = productId + "/" + crypto.randomUUID() + ".webp";
-          const upload = await db.storage
-            .from("product-media")
-            .upload(path, file, { contentType: "image/webp", upsert: false });
-          if (upload.error) {
-            failed++;
-            continue;
-          }
-          const media = await db.from("product_media").insert({
-            product_id: productId,
-            storage_path: path,
-            alt_text: name,
-            sort_order: index,
-            is_primary: index === 0,
-          });
-          if (media.error) failed++;
-        } catch {
-          failed++;
-        }
-      }
-      return { failed };
     },
-    onSuccess: (result) => {
-      if (result.failed)
-        toast.warning(
-          "Produto criado, mas há fotos pendentes. Adicione-as no detalhe do produto; não recrie o cadastro.",
-        );
-      else toast.success("Produto criado em rascunho.");
+    onSuccess: () => {
+      toast.success(
+        "Produto criado em rascunho. A foto de identificação não foi salva como imagem do produto.",
+      );
       qc.invalidateQueries({ queryKey: ["catalog-central"] });
       onClose();
     },
@@ -537,7 +509,7 @@ function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () 
         {step === 0 && (
           <div className="grid gap-4">
             <CatalogPhotoAssistant
-              onApply={(value, files) => {
+              onApply={(value) => {
                 if (value.name) setName(value.name);
                 if (value.reference) setReference(value.reference);
                 if (value.description) setDescription(value.description);
@@ -553,7 +525,6 @@ function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () 
                   setMatrixValues({});
                 }
                 setPhotoAttributes(suggestedCatalogAttributes(value));
-                setPhotoFiles(files);
               }}
             />
             <label>

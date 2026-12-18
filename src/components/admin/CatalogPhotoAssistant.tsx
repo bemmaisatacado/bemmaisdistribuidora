@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Btn } from "./ui";
 import { suggestCatalogPhoto } from "@/lib/smartscan/catalog-photo.functions";
 import {
@@ -20,9 +20,8 @@ function dataUrl(file: File): Promise<string> {
 export function CatalogPhotoAssistant({
   onApply,
 }: {
-  onApply: (value: CatalogPhotoSuggestion, images: File[]) => void;
+  onApply: (value: CatalogPhotoSuggestion) => void;
 }) {
-  const camera = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<File[]>([]),
     [suggestion, setSuggestion] = useState<CatalogPhotoSuggestion | null>(null),
     [busy, setBusy] = useState(false),
@@ -80,23 +79,29 @@ export function CatalogPhotoAssistant({
       aria-label="SmartScan somente catálogo"
     >
       <h3 className="font-semibold">SmartScan · Cadastrar por foto</h3>
+      <p className="text-sm font-medium">
+        A captura serve apenas para identificar o produto e nunca vira foto oficial.
+      </p>
       <p className="text-sm text-muted-foreground">
         Envie até duas fotos nítidas do mesmo produto ou da etiqueta. A IA sugere; você revisa. Nada
-        é publicado e nenhum estoque é lançado. As fotos serão enviadas à OpenAI para análise ao
-        clicar em analisar.
+        é publicado e nenhum estoque é lançado. A captura é apenas para identificação e nunca vira
+        foto oficial. As fotos serão enviadas à OpenAI para análise ao clicar em analisar.
       </p>
-      <input
-        ref={camera}
-        className="hidden"
-        aria-label="Fotografar produto"
-        type="file"
-        accept="image/*"
-        capture="environment"
-        onChange={(event) => void select(event.target.files)}
-      />
-      <Btn type="button" disabled={busy} onClick={() => camera.current?.click()}>
+      <label className="relative inline-flex min-h-12 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
         Tirar foto
-      </Btn>
+        <input
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+          aria-label="Tirar foto"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          disabled={busy}
+          onChange={(event) => void select(event.target.files)}
+        />
+      </label>
+      <p className="text-xs text-muted-foreground">
+        Se o aplicativo bloquear a câmera, abra esta página no Chrome ou use a galeria abaixo.
+      </p>
       <label className="block text-sm">
         Fotografar ou escolher imagens
         <input
@@ -151,7 +156,7 @@ export function CatalogPhotoAssistant({
               <li key={index}>{note}</li>
             ))}
           </ul>
-          <Btn type="button" onClick={() => onApply(suggestion, images)}>
+          <Btn type="button" onClick={() => onApply(suggestion)}>
             Usar sugestões no formulário
           </Btn>
           <p>

@@ -15,3 +15,9 @@ Validação local: 237 → 248 testes, typecheck e build Vercel aprovados. Lint 
 Implantação: migration aplicada no projeto pdufhqrfdflwhsfunmpa em transação única e registrada integralmente (histórico 14 → 15). Consultas reais confirmaram EXECUTE negado a anon, somente catalog.master.write para o perfil e zero outros recursos de IA habilitados. Interface de produção verificada, com seleção/compressão/prévia de foto existente do projeto, sem criar produto ou chamar a OpenAI. A Central de IA ainda informou chave ausente no servidor dessa publicação. Teste real da OpenAI segue pendente até configuração da chave/modelo e redeploy.
 
 O acesso direto a /smartscan redireciona o catalogador ativo para /admin/produtos, onde há o botão Cadastrar por foto. O SmartScan operacional existente permanece inalterado para seus demais usuários; não foi habilitado para Nunes.
+
+## Correção da captura mobile
+
+A câmera agora usa input nativo diretamente tocável com capture=environment, sem .click() em campo display:none. Galeria permanece disponível, com orientação para abrir no Chrome se o navegador interno bloquear a captura. Não foi homologada câmera física Android nesta máquina.
+
+A foto de identificação NÃO é mais passada ao wizard nem enviada ao bucket product-media. Nunca se torna imagem oficial automaticamente. O rascunho atual pode ficar sem imagem oficial até a implementação da busca/aprovação de imagens externas. Nenhuma mídia já existente foi apagada.
