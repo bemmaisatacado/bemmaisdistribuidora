@@ -7,6 +7,23 @@ import { analyzeSmartScanImages, SmartScanAiError } from "./openai.server";
 import { smartScanAnalysisSchema, smartScanCommitSchema } from "./schema";
 
 type RpcError = { message: string } | null;
+// Generated DB types predate product_media. Keep this boundary limited to its real DTO.
+type MediaLookup = {
+  eq(column: "product_id" | "storage_path", value: string): MediaLookup;
+  maybeSingle(): PromiseLike<{ data: { id: string } | null; error: unknown }>;
+};
+type ProductMediaClient = {
+  from(table: "product_media"): {
+    select(columns: "id"): MediaLookup;
+    insert(row: {
+      product_id: string;
+      storage_path: string;
+      alt_text: string;
+      sort_order: number;
+      is_primary: boolean;
+    }): PromiseLike<{ error: unknown }>;
+  };
+};
 type RpcClient = {
   rpc(name: string, args?: Record<string, unknown>): Promise<{ data: unknown; error: RpcError }>;
 };
@@ -106,7 +123,7 @@ async function copyCommittedMedia(rpc: RpcClient, sessionId: string) {
     .parse(data);
   for (const image of images) {
     const path = productMediaPath(image.product_id, image.image_id, image.original_filename);
-    const { data: existing } = await supabaseAdmin
+    const { data: existing } = await (supabaseAdmin as unknown as ProductMediaClient)
       .from("product_media")
       .select("id")
       .eq("product_id", image.product_id)
@@ -121,7 +138,7 @@ async function copyCommittedMedia(rpc: RpcClient, sessionId: string) {
       .from("product-media")
       .upload(path, source, { upsert: false, contentType: source.type || undefined });
     if (uploadError && !/already exists/i.test(uploadError.message)) continue;
-    await supabaseAdmin.from("product_media").insert({
+    await (supabaseAdmin as unknown as ProductMediaClient).from("product_media").insert({
       product_id: image.product_id,
       storage_path: path,
       alt_text: image.original_filename,

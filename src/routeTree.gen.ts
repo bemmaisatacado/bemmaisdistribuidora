@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AtivarCatalogoRouteImport } from './routes/ativar-catalogo'
 import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as OportunidadeRouteImport } from './routes/oportunidade'
@@ -69,6 +70,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtivarCatalogoRoute = AtivarCatalogoRouteImport.update({
+  id: '/ativar-catalogo',
+  path: '/ativar-catalogo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CriarContaRoute = CriarContaRouteImport.update({
@@ -359,6 +365,7 @@ const AuthenticatedAdminLojasStoreIdBuilderRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ativar-catalogo': typeof AtivarCatalogoRoute
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/oportunidade': typeof OportunidadeRoute
@@ -412,6 +419,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ativar-catalogo': typeof AtivarCatalogoRoute
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/oportunidade': typeof OportunidadeRoute
@@ -466,6 +474,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/ativar-catalogo': typeof AtivarCatalogoRoute
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/oportunidade': typeof OportunidadeRoute
@@ -521,6 +530,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ativar-catalogo'
     | '/criar-conta'
     | '/entrar'
     | '/oportunidade'
@@ -574,6 +584,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ativar-catalogo'
     | '/criar-conta'
     | '/entrar'
     | '/oportunidade'
@@ -627,6 +638,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/ativar-catalogo'
     | '/criar-conta'
     | '/entrar'
     | '/oportunidade'
@@ -682,6 +694,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AtivarCatalogoRoute: typeof AtivarCatalogoRoute
   CriarContaRoute: typeof CriarContaRoute
   EntrarRoute: typeof EntrarRoute
   OportunidadeRoute: typeof OportunidadeRoute
@@ -702,6 +715,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ativar-catalogo': {
+      id: '/ativar-catalogo'
+      path: '/ativar-catalogo'
+      fullPath: '/ativar-catalogo'
+      preLoaderRoute: typeof AtivarCatalogoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/criar-conta': {
@@ -1231,6 +1251,7 @@ const SSlugRouteWithChildren = SSlugRoute._addFileChildren(SSlugRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AtivarCatalogoRoute: AtivarCatalogoRoute,
   CriarContaRoute: CriarContaRoute,
   EntrarRoute: EntrarRoute,
   OportunidadeRoute: OportunidadeRoute,
