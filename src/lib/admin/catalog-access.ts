@@ -8,7 +8,7 @@ export function catalogPasswordValid(password: string, confirmation: string) {
 }
 export function catalogActivationLink(tokenHash: string) {
   if (!/^[a-zA-Z0-9_-]{32,256}$/.test(tokenHash)) throw new Error("INVALID_INVITATION");
-  const url = new URL("https://bemmaisdistribuidora.lovable.app/ativar-catalogo");
+  const url = new URL("https://bemmaisdistribuidora.vercel.app/ativar-catalogo");
   url.hash = new URLSearchParams({ token_hash: tokenHash }).toString();
   return url.toString();
 }

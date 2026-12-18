@@ -21,11 +21,16 @@ GRANT EXECUTE ON FUNCTION public.is_catalog_editor(uuid),public.can_manage_maste
 -- Reuse the existing implementations; change only these four catalog guards.
 -- Fail closed if a required implementation/guard is not present on the target.
 DO $$ DECLARE r record; definition text; n integer:=0; BEGIN
- FOR r IN SELECT p.oid FROM pg_proc p JOIN pg_namespace s ON s.oid=p.pronamespace
+ FOR r IN SELECT p.oid,p.proname FROM pg_proc p JOIN pg_namespace s ON s.oid=p.pronamespace
  WHERE s.nspname='public' AND p.proname IN ('create_product_master','admin_catalog_search','admin_catalog_metrics','admin_find_product_duplicates') LOOP
   definition:=pg_get_functiondef(r.oid);
-  IF position('is_platform_admin' IN definition)=0 THEN RAISE EXCEPTION 'CATALOG_DEPENDENCY_MISMATCH'; END IF;
-  EXECUTE replace(definition,'is_platform_admin','can_manage_master_catalog');
+  IF position('public.is_platform_admin(auth.uid())' IN definition)=0 THEN RAISE EXCEPTION 'CATALOG_DEPENDENCY_MISMATCH'; END IF;
+  IF r.proname='create_product_master' THEN
+   EXECUTE replace(definition,'public.is_platform_admin(auth.uid())','public.can_manage_master_catalog(auth.uid())');
+  ELSE
+   -- Editors see platform master identities only, never tenant-owned products.
+   EXECUTE replace(definition,'public.is_platform_admin(auth.uid())','(public.is_platform_admin(auth.uid()) OR (public.is_catalog_editor(auth.uid()) AND p.owner_organization_id IS NULL))');
+  END IF;
   n:=n+1;
  END LOOP;
  IF n<>4 THEN RAISE EXCEPTION 'CATALOG_DEPENDENCY_MISMATCH'; END IF;

@@ -14,6 +14,14 @@ Consulta somente leitura no projeto `pdufhqrfdflwhsfunmpa` retornou **false** pa
 
 ## Validação
 
-Base 230 testes, 235 após implementação. Node e inspeção estática não certificam RLS, transação, funções SQL ou Auth. `tests/sql/catalog-only-access.sql` preparado, NÃO EXECUTADO; requer alvo descartável confirmado e parâmetros locais. Antes de ativar: verificar esquema/grants/owners/guardas reais; executar cenários do roteiro e testar fluxo completo sem enviar e-mail. Também verificar secrets server-side existentes para `generateLink`, sem expô-los.
+Base 230 testes, 237 após implementação e revisão. Node e inspeção estática não certificam RLS, transação, funções SQL ou Auth. `tests/sql/catalog-only-access.sql` preparado, NÃO EXECUTADO; requer alvo descartável confirmado e parâmetros locais. Antes de ativar: verificar esquema/grants/owners/guardas reais; executar cenários do roteiro e testar fluxo completo sem enviar e-mail. Também verificar secrets server-side existentes para `generateLink`, sem expô-los.
 
 Typecheck existente apresentava três erros de `product_media` no SmartScan: corrigida somente a fronteira tipada da tabela sem alteração do comportamento. Nenhuma migration histórica, landing ou arquivo pendente do Bloco 5.2 foi alterado.
+
+## Publicação Vercel
+
+Domínio confirmado: https://bemmaisdistribuidora.vercel.app. O link usa esse domínio fixo e token no fragmento. Build local com NITRO_PRESET=vercel aprovado.
+
+Dependências exclusivamente de catálogo, em ordem de aplicação dirigida ao esquema antigo: 20260928170121_catalog_product_master, 20260928180000_catalog_operations, 20260928190000_catalog_media_and_search, 20261218143555_catalog_content_prerequisite, 20261001000000_catalog_product_duplicate_detection, 20261002000000_product_master_lifecycle, 20261004000000_catalog_initial_master_data, 20261218140702_catalog_only_access. Não executar push indiscriminado de todas as migrations. Registrar somente arquivos inteiros efetivamente aplicados. O pré-requisito novo é no-op na cadeia completa; o estado remoto antigo exige a ordem dirigida acima. A migration histórica de conteúdo rico também altera Store Builder e NÃO deve ser marcada aplicada por instalar apenas o pré-requisito de conteúdo. Nenhuma migration histórica foi editada.
+
+As políticas restritivas e security_invoker do acesso de catálogo somente fecham acesso a dados operacionais para o novo perfil; não alteram saldo, pagamento ou pedido. Nenhuma concessão catalog.manage. Consultas de busca/métricas/duplicidade também limitam o editor a Product Master sem owner de tenant. Verificar isso no banco antes de vincular o destinatário.

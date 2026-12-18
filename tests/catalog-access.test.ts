@@ -35,7 +35,7 @@ test("activation requires matching passwords of at least six characters", () => 
 test("activation token uses an allowlisted origin and fragment, never query string", () => {
   const token = "a".repeat(64);
   const url = new URL(catalogActivationLink(token));
-  assert.equal(url.origin, "https://bemmaisdistribuidora.lovable.app");
+  assert.equal(url.origin, "https://bemmaisdistribuidora.vercel.app");
   assert.equal(url.search, "");
   assert.equal(readCatalogToken(url.hash), token);
   assert.equal(readCatalogToken("#token_hash=bad"), null);
@@ -68,4 +68,26 @@ test("catalog SQL never changes is_platform_admin and uses an isolated permissio
   assert.match(sql, /PASSWORD_SETUP_REQUIRED/);
   assert.match(sql, /inv.status NOT IN \('sent','accepted'\)/);
   assert.match(sql, /FOR UPDATE OF i/);
+});
+
+test("catalog search permission also isolates tenant-owned product identities", () => {
+  const sql = readFileSync(
+    new URL("../supabase/migrations/20261218140702_catalog_only_access.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(sql, /p\.owner_organization_id IS NULL/);
+  assert.match(sql, /IF r\.proname='create_product_master' THEN/);
+});
+
+test("targeted catalog content prerequisite does not modify Store Builder", () => {
+  const sql = readFileSync(
+    new URL(
+      "../supabase/migrations/20261218143555_catalog_content_prerequisite.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(sql, /IF to_regclass\('public\.product_content_blocks'\) IS NULL THEN/);
+  assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
+  assert.doesNotMatch(sql, /ALTER FUNCTION|store_draft_snapshot|inventory_movements|payments/);
 });
