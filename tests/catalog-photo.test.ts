@@ -118,7 +118,7 @@ test("review fills existing wizard and saves draft through existing RPC without 
 test("photo confirmation never submits automatically and preserves manual alternative", () => {
   const text = source("src/components/admin/CatalogPhotoAssistant.tsx");
   assert.match(text, /Usar sugestões no formulário/);
-  assert.match(text, /é publicado e nenhum estoque é lançado/);
+  assert.match(text, /é publicado e nenhum\s+estoque é lançado/);
   assert.match(text, /URL.revokeObjectURL/);
   assert.doesNotMatch(text, /create_product_master|unitCost|locationCode/);
   assert.equal(text.includes(".rpc("), false);

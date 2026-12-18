@@ -83,9 +83,8 @@ export function CatalogPhotoAssistant({
         A captura serve apenas para identificar o produto e nunca vira foto oficial.
       </p>
       <p className="text-sm text-muted-foreground">
-        Envie até duas fotos nítidas do mesmo produto ou da etiqueta. A IA sugere; você revisa. Nada
-        é publicado e nenhum estoque é lançado. A captura é apenas para identificação e nunca vira
-        foto oficial. As fotos serão enviadas à OpenAI para análise ao clicar em analisar.
+        Fotografe o produto ou a etiqueta. A IA sugere; você revisa. Nada é publicado e nenhum
+        estoque é lançado nesta análise. Ao analisar, você envia até duas fotos à OpenAI.
       </p>
       <label className="relative inline-flex min-h-12 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
         Tirar foto
@@ -102,10 +101,10 @@ export function CatalogPhotoAssistant({
       <p className="text-xs text-muted-foreground">
         Se o aplicativo bloquear a câmera, abra esta página no Chrome ou use a galeria abaixo.
       </p>
-      <label className="block text-sm">
-        Fotografar ou escolher imagens
+      <label className="relative flex min-h-12 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-border-subtle bg-surface-elevated px-5 py-3 font-semibold focus-within:ring-2 focus-within:ring-primary">
+        Escolher da galeria
         <input
-          className="mt-2 block w-full text-sm"
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
           aria-label="Fotos do produto"
           type="file"
           accept="image/jpeg,image/png,image/webp"

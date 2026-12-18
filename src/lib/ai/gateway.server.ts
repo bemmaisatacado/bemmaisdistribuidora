@@ -11,6 +11,7 @@ export async function runAiFeature(opts: {
   userId: string;
   messages: AiMessage[];
   images?: string[];
+  imageSearch?: string;
   usageId?: number;
 }) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -32,11 +33,11 @@ export async function runAiFeature(opts: {
   if (!apiKey) throw new Error("Provedor de IA não configurado.");
 
   if (
-    opts.images &&
+    (opts.images || opts.imageSearch) &&
     (opts.featureKey !== "catalog_photo_draft" || !opts.usageId || !opts.organizationId)
   )
     throw new Error("Recurso de visão não autorizado.");
-  if (!opts.images && feature.monthly_quota_per_org && opts.organizationId) {
+  if (!opts.images && !opts.imageSearch && feature.monthly_quota_per_org && opts.organizationId) {
     const since = new Date();
     since.setDate(1);
     since.setHours(0, 0, 0, 0);
@@ -50,16 +51,19 @@ export async function runAiFeature(opts: {
       throw new Error("Cota mensal de IA atingida.");
   }
 
-  const model = opts.images
-    ? process.env["OPENAI_VISION_MODEL"]?.trim()
-    : feature.model || prov.default_model || "gpt-4o-mini";
+  const model =
+    opts.images || opts.imageSearch
+      ? process.env["OPENAI_VISION_MODEL"]?.trim()
+      : feature.model || prov.default_model || "gpt-4o-mini";
   if (!model) throw new Error("Modelo de visão não configurado.");
   const started = Date.now();
   let status = "ok";
   try {
-    const r = opts.images
-      ? await provider.catalogPhotos?.({ model, images: opts.images, apiKey })
-      : await provider.complete({ model, messages: opts.messages, apiKey });
+    const r = opts.imageSearch
+      ? await provider.catalogImageSearch?.({ model, query: opts.imageSearch, apiKey })
+      : opts.images
+        ? await provider.catalogPhotos?.({ model, images: opts.images, apiKey })
+        : await provider.complete({ model, messages: opts.messages, apiKey });
     if (!r) throw new Error("Provedor de visão indisponível.");
     await log(r.inputTokens, r.outputTokens);
     return r.text;

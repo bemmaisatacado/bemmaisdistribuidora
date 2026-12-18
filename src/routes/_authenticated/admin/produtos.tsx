@@ -40,6 +40,7 @@ import {
   lifecycleTransitionRequest,
 } from "@/lib/catalog/product-lifecycle";
 import { useCatalogRefs } from "@/lib/admin/queries";
+import { CatalogCaptureWizard } from "@/components/admin/CatalogCaptureWizard";
 import { CatalogPhotoAssistant } from "@/components/admin/CatalogPhotoAssistant";
 import {
   matchingCatalogReference,
@@ -51,10 +52,16 @@ import { CatalogReferencePicker } from "@/components/admin/CatalogReferencePicke
 type Status = Database["public"]["Enums"]["catalog_status"];
 const db: any = supabase;
 type DuplicateCandidateWithPreview = ProductDuplicateCandidate & { imageUrl: string | null };
-export const Route = createFileRoute("/_authenticated/admin/produtos")({ component: Products });
+export const Route = createFileRoute("/_authenticated/admin/produtos")({
+  validateSearch: (search: Record<string, unknown>): { capturar?: boolean } => ({
+    capturar: search.capturar === "1" || search.capturar === true,
+  }),
+  component: Products,
+});
 
 function Products() {
   const catalogRefs = useCatalogRefs();
+  const { capturar } = Route.useSearch();
   const [page, setPage] = useState(0),
     [input, setInput] = useState(""),
     [query, setQuery] = useState(""),
@@ -67,7 +74,9 @@ function Products() {
     [view, setView] = useState<"table" | "cards">(() =>
       localStorage.getItem("catalog-view") === "cards" ? "cards" : "table",
     ),
-    [create, setCreate] = useState<"quick" | "full" | null>(null);
+    [create, setCreate] = useState<"quick" | "full" | "capture" | null>(() =>
+      capturar ? "capture" : null,
+    );
   useEffect(() => {
     const id = setTimeout(() => {
       setQuery(input);
@@ -162,7 +171,7 @@ function Products() {
         description="Identidade global separada de ofertas, custos e lojas."
         actions={
           <>
-            <Btn onClick={() => setCreate("quick")}>Cadastrar por foto</Btn>
+            <Btn onClick={() => setCreate("capture")}>Cadastrar por foto</Btn>
             <Btn variant="outline" onClick={() => setCreate("quick")}>
               <PackagePlus className="h-4 w-4" /> Cadastro rápido
             </Btn>
@@ -325,7 +334,11 @@ function Products() {
         )}
         <Pager page={page} setPage={setPage} total={list.data?.count} />
       </Panel>
-      {create && <ProductWizard mode={create} onClose={() => setCreate(null)} />}
+      {create === "capture" ? (
+        <CatalogCaptureWizard onClose={() => setCreate(null)} />
+      ) : (
+        create && <ProductWizard mode={create} onClose={() => setCreate(null)} />
+      )}
     </>
   );
 }

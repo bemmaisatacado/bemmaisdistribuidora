@@ -12,6 +12,7 @@ export type AiResult = {
 export interface AiProvider {
   key: string;
   secretName: string;
+  catalogImageSearch?(opts: { model: string; apiKey: string; query: string }): Promise<AiResult>;
   catalogPhotos?(opts: { model: string; apiKey: string; images: string[] }): Promise<AiResult>;
   complete(opts: { model: string; messages: AiMessage[]; apiKey: string }): Promise<AiResult>;
 }
@@ -19,6 +20,10 @@ export interface AiProvider {
 const openai: AiProvider = {
   key: "openai",
   secretName: "OPENAI_API_KEY",
+  async catalogImageSearch(opts) {
+    const { completeCatalogImageSearch } = await import("../smartscan/catalog-image-search.server");
+    return completeCatalogImageSearch(opts);
+  },
   async catalogPhotos(opts) {
     const { completeCatalogPhoto } = await import("../smartscan/catalog-photo.server");
     return completeCatalogPhoto(opts);

@@ -27,7 +27,8 @@ import {
 export const Route = createFileRoute("/_authenticated/smartscan")({
   beforeLoad: async ({ context }) => {
     const result = await supabase.rpc("is_catalog_editor", { _uid: context.user.id });
-    if (!result.error && result.data === true) throw redirect({ to: "/admin/produtos" });
+    if (!result.error && result.data === true)
+      throw redirect({ to: "/admin/produtos", search: { capturar: true } });
   },
   component: SmartScan,
 });
