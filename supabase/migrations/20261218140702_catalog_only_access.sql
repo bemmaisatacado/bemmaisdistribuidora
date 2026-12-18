@@ -68,7 +68,8 @@ DO $$ DECLARE t text; BEGIN
 END $$;
 ALTER VIEW public.inventory_balances SET (security_invoker=true);
 CREATE POLICY "catalog editor media read" ON storage.objects FOR SELECT TO authenticated
-USING (bucket_id='product-media' AND public.is_catalog_editor(auth.uid()));
+USING (bucket_id='product-media' AND public.is_catalog_editor(auth.uid()) AND EXISTS(
+ SELECT 1 FROM public.products p WHERE p.id::text=(storage.foldername(name))[1] AND p.owner_organization_id IS NULL));
 CREATE POLICY "catalog editor media insert" ON storage.objects FOR INSERT TO authenticated
 WITH CHECK (bucket_id='product-media' AND public.is_catalog_editor(auth.uid()) AND EXISTS(
  SELECT 1 FROM public.products p WHERE p.id::text=(storage.foldername(name))[1] AND p.status='draft' AND p.owner_organization_id IS NULL));
