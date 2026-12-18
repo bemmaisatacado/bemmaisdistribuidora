@@ -23,7 +23,9 @@ const product = {
   reference: "",
   brandId: null,
   categoryId: null,
-  variants: [{ attributes: { cor: "Branco", tamanho: "38" }, quantity: 3 }],
+  variants: [
+    { attributes: { cor: "Branco", tamanho: "38" }, quantity: 3, unitCode: "unit" as const },
+  ],
 };
 const key = "22222222-2222-4222-8222-222222222222",
   user = "11111111-1111-4111-8111-111111111111";
@@ -45,7 +47,10 @@ test("skipped count remains unknown, zero is explicit, negative and decimal quan
 test("counts belong to each real color/size combination, never a guessed grade", () => {
   const value = capturePayload.parse({
     ...product,
-    variants: [...product.variants, { attributes: { cor: "Preto", tamanho: "39" }, quantity: 2 }],
+    variants: [
+      ...product.variants,
+      { attributes: { cor: "Preto", tamanho: "39" }, quantity: 2, unitCode: "unit" as const },
+    ],
   });
   assert.equal(value.variants.length, 2);
   assert.equal(
@@ -95,7 +100,9 @@ test("image identity changes with model, brand or color, not count or size", () 
     identity,
     captureIdentity({
       ...product,
-      variants: [{ attributes: { cor: "Branco", tamanho: "40" }, quantity: 10 }],
+      variants: [
+        { attributes: { cor: "Branco", tamanho: "40" }, quantity: 10, unitCode: "unit" as const },
+      ],
     }),
   );
 });

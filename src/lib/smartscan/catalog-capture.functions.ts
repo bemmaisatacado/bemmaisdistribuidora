@@ -40,7 +40,11 @@ export const searchCaptureImages = createServerFn({ method: "POST" })
         data.name,
         brand?.data?.name,
         data.reference,
-        ...new Set(data.variants.map((v) => v.attributes.cor).filter(Boolean)),
+        ...new Set(
+          data.variants
+            .flatMap((v) => [v.attributes.variacao, v.attributes.conteudo, v.unitCode, v.barcode])
+            .filter(Boolean),
+        ),
       ]
         .filter(Boolean)
         .join(" ")

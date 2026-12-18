@@ -21,15 +21,19 @@ export function CatalogReferencePicker({
   items,
   value,
   onChange,
+  defaultParentId,
+  initialQuery,
 }: {
   kind: Kind;
   items: CatalogReference[];
   value: string;
   onChange: (id: string) => void;
+  defaultParentId?: string;
+  initialQuery?: string;
 }) {
   const queryClient = useQueryClient();
-  const [query, setQuery] = useState("");
-  const [parentId, setParentId] = useState<string>("");
+  const [query, setQuery] = useState(initialQuery ?? "");
+  const [parentId, setParentId] = useState<string>(defaultParentId ?? "");
   const [created, setCreated] = useState<CatalogReference[]>([]);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);

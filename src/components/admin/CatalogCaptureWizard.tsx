@@ -1,3 +1,9 @@
+import {
+  groceryUnits,
+  groceryCategories,
+  groceryUnitSuggestion,
+  type GroceryUnit,
+} from "@/lib/smartscan/grocery-capture";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, Plus, Trash2 } from "lucide-react";
@@ -20,19 +26,39 @@ import {
   previewCaptureImage,
   saveCatalogCapture,
 } from "@/lib/smartscan/catalog-capture.functions";
-type Row = { id: string; cor: string; tamanho: string; quantity: string };
+type Row = {
+  id: string;
+  variacao: string;
+  conteudo: string;
+  quantity: string;
+  unitCode: GroceryUnit | "";
+  unitsPerPackage: string;
+  barcode: string;
+  lotCode: string;
+  expiresAt: string;
+};
 type Candidate = { imageUrl: string; sourceUrl: string; caption: string; token: string };
 const titles = [
   "Vamos identificar o produto?",
   "Qual é o nome?",
   "A descrição está boa?",
   "Marca e categoria",
-  "Quais cores e tamanhos?",
+  "Qual é a apresentação?",
   "Quanto tem no estoque?",
   "Vamos buscar a foto do produto?",
   "Tudo certo para salvar?",
 ];
-const row = (): Row => ({ id: crypto.randomUUID(), cor: "", tamanho: "", quantity: "" });
+const row = (): Row => ({
+  id: crypto.randomUUID(),
+  variacao: "",
+  conteudo: "",
+  quantity: "",
+  unitCode: "",
+  unitsPerPackage: "",
+  barcode: "",
+  lotCode: "",
+  expiresAt: "",
+});
 export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
   const refs = useCatalogRefs(),
     cache = useQueryClient();
@@ -61,6 +87,8 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
     imagePending: boolean;
   } | null>(null);
   const [descriptionApproved, setDescriptionApproved] = useState(true);
+  const [brandHint, setBrandHint] = useState("");
+  const categories = groceryCategories(refs.data?.categories ?? []);
   function product(): CapturePayload {
     return capturePayload.parse({
       name,
@@ -72,20 +100,32 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
       variants: rows.map((r) => ({
         attributes: {
           ...attributes,
-          ...(r.cor.trim() ? { cor: r.cor.trim() } : {}),
-          ...(r.tamanho.trim() ? { tamanho: r.tamanho.trim() } : {}),
+          ...(r.variacao.trim() ? { variacao: r.variacao.trim() } : {}),
+          ...(r.unitCode ? { embalagem: r.unitCode } : {}),
+          ...(r.unitsPerPackage.trim() ? { unidades_por_embalagem: r.unitsPerPackage.trim() } : {}),
+          ...(r.conteudo.trim() ? { conteudo: r.conteudo.trim() } : {}),
         },
         quantity: captureQuantity(r.quantity),
+        unitCode: r.unitCode || null,
+        unitsPerPackage: captureQuantity(r.unitsPerPackage),
+        barcode: r.barcode.trim() || null,
+        lotCode: r.lotCode.trim() || null,
+        expiresAt: r.expiresAt || null,
       })),
     });
   }
-  const identity = JSON.stringify([name, reference, brand, rows.map((r) => r.cor)]);
+  const identity = JSON.stringify([
+    name,
+    reference,
+    brand,
+    rows.map((r) => [r.variacao, r.conteudo, r.unitCode, r.unitsPerPackage, r.barcode]),
+  ]);
   useEffect(() => {
     setSelected(null);
     setApproved(false);
     setCandidates(null);
   }, [identity]);
-  function changeRow(id: string, field: "cor" | "tamanho" | "quantity", value: string) {
+  function changeRow(id: string, field: Exclude<keyof Row, "id">, value: string) {
     setRows((current) => current.map((r) => (r.id === id ? { ...r, [field]: value } : r)));
   }
   function next() {
@@ -97,7 +137,7 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
       setError(
         e instanceof Error && e.message.startsWith("Informe")
           ? e.message
-          : "Confira o nome e não repita a mesma cor e numeração. Quantidades devem ser inteiras e positivas ou zero.",
+          : "Confira nome, apresentação, código de barras, contagem e validade. Você pode apagar ou pular os campos opcionais.",
       );
     }
   }
@@ -157,6 +197,7 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
     setShort("");
     setReference("");
     setBrand("");
+    setBrandHint("");
     setCategory("");
     setAttributes({});
     setRows([row()]);
@@ -192,7 +233,7 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
           <DialogDescription className="mt-2 text-sm">
             {saved
               ? "Cadastro em rascunho, pronto para continuar em Produtos."
-              : "Rápido e sem preço. Preencha o que sabe e pule o restante."}
+              : "Supermercado, sem hortifruti. Preencha o que sabe e pule o restante."}
           </DialogDescription>
           {!saved && (
             <div className="mt-4 h-1 overflow-hidden rounded-full bg-secondary" aria-hidden>
@@ -210,7 +251,8 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
               <p className="font-semibold">{name}</p>
               <p>
                 {saved.stockQuantity > 0
-                  ? saved.stockQuantity + " unidades de estoque físico da BemMais registradas."
+                  ? saved.stockQuantity +
+                    " embalagens/unidades registradas no estoque físico da BemMais."
                   : "Sem entrada de estoque. Quantidades não informadas continuam pendentes."}
               </p>
               {saved.imagePending && (
@@ -236,13 +278,34 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                     setShort(value.shortDescription ?? "");
                     setReference(value.reference ?? "");
                     setBrand(matchingCatalogReference(value.brand, refs.data?.brands ?? []) ?? "");
+                    setBrandHint(value.brand ?? "");
                     setCategory(
                       matchingCatalogReference(value.category, refs.data?.categories ?? []) ?? "",
                     );
                     const attrs = suggestedCatalogAttributes(value);
-                    const { cor, tamanho, ...rest } = attrs;
+                    const { variacao, conteudo, embalagem, cor, tamanho, ...rest } = attrs;
+                    void cor;
+                    void tamanho;
+                    void embalagem;
+                    for (const key of [
+                      "gtin",
+                      "barcode",
+                      "lote",
+                      "validade",
+                      "quantidade",
+                      "estoque",
+                      "unidades_por_embalagem",
+                    ])
+                      delete rest[key];
                     setAttributes(rest);
-                    setRows([{ ...row(), cor: cor ?? "", tamanho: tamanho ?? "" }]);
+                    setRows([
+                      {
+                        ...row(),
+                        variacao: variacao ?? "",
+                        conteudo: conteudo ?? "",
+                        unitCode: groceryUnitSuggestion(embalagem),
+                      },
+                    ]);
                     setStep(1);
                   }}
                 />
@@ -256,10 +319,10 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                     value={name}
                     maxLength={180}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Ex.: Tênis branco de cadarço"
+                    placeholder="Ex.: Café torrado 500 g"
                   />
                   <span className="mt-3 block text-sm font-normal text-muted-foreground">
-                    Confira o modelo. A IA não confirma marca ou autenticidade.
+                    Confira produto, marca e conteúdo. A IA só faz sugestões.
                   </span>
                 </label>
               )}
@@ -297,6 +360,7 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                     </summary>
                     <CatalogReferencePicker
                       kind="brand"
+                      initialQuery={brandHint}
                       items={refs.data?.brands ?? []}
                       value={brand}
                       onChange={setBrand}
@@ -311,7 +375,8 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                     </summary>
                     <CatalogReferencePicker
                       kind="category"
-                      items={refs.data?.categories ?? []}
+                      items={categories}
+                      defaultParentId={categories.find((c) => c.slug === "supermercado")?.id}
                       value={category}
                       onChange={setCategory}
                     />
@@ -334,41 +399,95 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                 </div>
               )}
               {step === 4 && (
-                <div className="space-y-4">
+                <div className="space-y-5">
                   <p className="text-sm text-muted-foreground">
-                    Uma linha para cada cor e numeração. Se não souber, deixe em branco. Não há
-                    grade ou saldo presumido.
+                    Cada apresentação é um SKU: por exemplo, café 500 g em pacote. Não inventamos
+                    conteúdo ou quantidade da embalagem.
                   </p>
                   {rows.map((r, i) => (
-                    <div className="grid grid-cols-[1fr_5rem_auto] items-end gap-2" key={r.id}>
-                      <label className="min-w-0 text-sm">
-                        Cor {i + 1}
+                    <section key={r.id} className="space-y-4 rounded-xl bg-secondary p-4">
+                      <div className="flex items-center justify-between">
+                        <strong>Apresentação {i + 1}</strong>
+                        <button
+                          type="button"
+                          className="grid h-11 w-11 place-items-center text-danger disabled:opacity-30"
+                          disabled={rows.length === 1}
+                          aria-label={"Remover variação " + (i + 1)}
+                          onClick={() => setRows((current) => current.filter((v) => v.id !== r.id))}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <label className="block text-sm">
+                        Como será contado?
+                        <select
+                          className="mt-2 min-h-12 w-full rounded-xl border border-border-subtle bg-surface-elevated px-3 text-base"
+                          value={r.unitCode}
+                          onChange={(e) => {
+                            changeRow(r.id, "unitCode", e.target.value);
+                            if (e.target.value === "unit" || !e.target.value)
+                              changeRow(r.id, "unitsPerPackage", "");
+                          }}
+                        >
+                          <option value="">Informar depois</option>
+                          {Object.entries(groceryUnits).map(([value, label]) => (
+                            <option key={value} value={value}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="block text-sm">
+                        Conteúdo / peso / volume (opcional)
                         <TextInput
                           className={fieldClass}
-                          value={r.cor}
+                          placeholder="Ex.: 500 g, 1 L, 12 × 350 ml"
+                          value={r.conteudo}
                           maxLength={160}
-                          onChange={(e) => changeRow(r.id, "cor", e.target.value)}
+                          onChange={(e) => changeRow(r.id, "conteudo", e.target.value)}
                         />
                       </label>
-                      <label className="text-sm">
-                        Tamanho
+                      <label className="block text-sm">
+                        Sabor, fragrância ou versão (opcional)
                         <TextInput
                           className={fieldClass}
-                          value={r.tamanho}
+                          value={r.variacao}
                           maxLength={160}
-                          onChange={(e) => changeRow(r.id, "tamanho", e.target.value)}
+                          onChange={(e) => changeRow(r.id, "variacao", e.target.value)}
                         />
                       </label>
-                      <button
-                        type="button"
-                        className="grid h-12 w-9 place-items-center text-danger disabled:opacity-30"
-                        disabled={rows.length === 1}
-                        aria-label={"Remover variação " + (i + 1)}
-                        onClick={() => setRows((current) => current.filter((v) => v.id !== r.id))}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                      {r.unitCode && r.unitCode !== "unit" && (
+                        <label className="block text-sm">
+                          Quantas unidades nesta embalagem? (opcional)
+                          <TextInput
+                            className={fieldClass}
+                            inputMode="numeric"
+                            value={r.unitsPerPackage}
+                            onChange={(e) => changeRow(r.id, "unitsPerPackage", e.target.value)}
+                            placeholder="Somente se souber"
+                          />
+                          <span className="mt-1 block text-xs text-muted-foreground">
+                            Informativo. Não multiplicamos o estoque automaticamente.
+                          </span>
+                        </label>
+                      )}
+                      <details>
+                        <summary className="min-h-11 cursor-pointer text-sm font-medium">
+                          Código de barras (opcional)
+                        </summary>
+                        <label className="block text-sm">
+                          EAN / GTIN da apresentação
+                          <TextInput
+                            className={fieldClass}
+                            inputMode="numeric"
+                            maxLength={14}
+                            value={r.barcode}
+                            onChange={(e) => changeRow(r.id, "barcode", e.target.value)}
+                            placeholder="Digite os números da embalagem"
+                          />
+                        </label>
+                      </details>
+                    </section>
                   ))}
                   <Btn
                     variant="outline"
@@ -377,39 +496,76 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                     onClick={() => setRows((current) => [...current, row()])}
                   >
                     <Plus className="mr-2 h-4 w-4" />
-                    Adicionar cor / tamanho
+                    Adicionar apresentação
                   </Btn>
                 </div>
               )}
               {step === 5 && (
-                <div className="space-y-4">
+                <div className="space-y-5">
                   <p className="text-sm">
-                    <strong>Estoque físico da BemMais.</strong> Informe apenas o que contou agora.
-                    Para calçados, uma unidade é um par. Sem quantidade, nenhuma entrada será feita.
+                    <strong>Estoque físico da BemMais.</strong> Conte na apresentação escolhida: 3
+                    caixas são 3 caixas, sem conversão automática. Se não souber, pule.
                   </p>
                   {rows.map((r, i) => (
-                    <label className="block" key={r.id}>
-                      {[r.cor, r.tamanho].filter(Boolean).join(" · ") || "Variação " + (i + 1)}
-                      <TextInput
-                        className={fieldClass}
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        value={r.quantity}
-                        onChange={(e) => changeRow(r.id, "quantity", e.target.value)}
-                        placeholder="Quantidade ou deixe em branco"
-                      />
-                    </label>
+                    <section key={r.id} className="space-y-3 rounded-xl bg-secondary p-4">
+                      <strong className="block">
+                        {[r.variacao, r.conteudo].filter(Boolean).join(" · ") ||
+                          "Apresentação " + (i + 1)}
+                      </strong>
+                      <label className="block text-sm">
+                        Quantidade{" "}
+                        {r.unitCode
+                          ? "× " + groceryUnits[r.unitCode]
+                          : "(escolha a apresentação na etapa anterior)"}
+                        <TextInput
+                          className={fieldClass}
+                          disabled={!r.unitCode}
+                          inputMode="numeric"
+                          value={r.quantity}
+                          onChange={(e) => changeRow(r.id, "quantity", e.target.value)}
+                          placeholder="Contagem ou deixe em branco"
+                        />
+                      </label>
+                      <details>
+                        <summary className="min-h-11 cursor-pointer text-sm font-medium">
+                          Lote e validade (opcionais)
+                        </summary>
+                        <label className="mb-3 block text-sm">
+                          Lote
+                          <TextInput
+                            className={fieldClass}
+                            maxLength={80}
+                            value={r.lotCode}
+                            onChange={(e) => changeRow(r.id, "lotCode", e.target.value)}
+                            placeholder="Como está impresso na embalagem"
+                          />
+                        </label>
+                        <label className="block text-sm">
+                          Validade
+                          <TextInput
+                            className={fieldClass}
+                            type="date"
+                            value={r.expiresAt}
+                            onChange={(e) => changeRow(r.id, "expiresAt", e.target.value)}
+                          />
+                        </label>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          Um lote inicial por apresentação neste cadastro. Não presumimos datas nem
+                          criamos lote fictício.
+                        </p>
+                      </details>
+                    </section>
                   ))}
                   <p className="text-sm text-muted-foreground">
-                    Não há preço nem financeiro aqui. A entrada só acontece ao salvar tudo.
+                    Sem financeiro. A entrada só acontece ao salvar tudo.
                   </p>
                 </div>
               )}
               {step === 6 && (
                 <div className="space-y-4">
                   <p className="text-sm">
-                    Buscamos outra foto na web. Confirme modelo e cor antes de usar. Sua captura
-                    nunca será a foto oficial.
+                    Buscamos outra foto na web. Confirme produto, embalagem e conteúdo antes de
+                    usar. Sua captura nunca será a foto oficial.
                   </p>
                   <Btn className="min-h-12 w-full" disabled={busy} onClick={() => void search()}>
                     {busy ? "Buscando / carregando…" : "Buscar fotos do produto"}
@@ -462,7 +618,8 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                           checked={approved}
                           onChange={(e) => setApproved(e.target.checked)}
                         />
-                        Confirmei modelo e cor e tenho autorização para usar esta foto no catálogo.
+                        Confirmei produto, embalagem e conteúdo e tenho autorização para usar esta
+                        foto no catálogo.
                       </label>
                     </div>
                   )}
@@ -483,17 +640,39 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                   </p>
                   <div className="space-y-2">
                     {rows.map((r, i) => (
-                      <p
-                        className="flex justify-between gap-4 border-b border-border-subtle py-2 text-sm"
+                      <div
+                        className="space-y-2 border-b border-border-subtle py-3 text-sm"
                         key={r.id}
                       >
-                        <span className="break-words">
-                          {[r.cor, r.tamanho].filter(Boolean).join(" · ") || "Variação " + (i + 1)}
-                        </span>
-                        <strong className="shrink-0">
-                          {r.quantity.trim() ? r.quantity + " un." : "Sem contagem"}
-                        </strong>
-                      </p>
+                        <div className="flex justify-between gap-3">
+                          <span className="min-w-0 break-words">
+                            {[r.unitCode ? groceryUnits[r.unitCode] : "", r.variacao, r.conteudo]
+                              .filter(Boolean)
+                              .join(" · ") || "Apresentação " + (i + 1)}
+                          </span>
+                          <strong className="shrink-0">
+                            {r.quantity.trim()
+                              ? r.quantity +
+                                " × " +
+                                (r.unitCode ? groceryUnits[r.unitCode] : "Apresentação")
+                              : "Sem contagem"}
+                          </strong>
+                        </div>
+                        {r.unitsPerPackage && (
+                          <p>
+                            {r.unitsPerPackage} unidades por embalagem · sem conversão automática
+                          </p>
+                        )}
+                        <p className="break-words text-muted-foreground">
+                          {r.barcode ? "Código: " + r.barcode : "Código de barras pendente"}
+                        </p>
+                        <p className="break-words text-muted-foreground">
+                          {r.lotCode ? "Lote: " + r.lotCode : "Lote não informado"} ·{" "}
+                          {r.expiresAt
+                            ? "Validade: " + r.expiresAt.split("-").reverse().join("/")
+                            : "Validade não informada"}
+                        </p>
+                      </div>
                     ))}
                   </div>
                   <p className="text-sm">

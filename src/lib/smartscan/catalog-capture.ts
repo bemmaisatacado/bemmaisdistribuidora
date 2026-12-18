@@ -1,3 +1,4 @@
+import { validCaptureBarcode, validCaptureDate } from "./grocery-capture.ts";
 import { z } from "zod";
 const text = (max: number) => z.string().trim().max(max);
 export const captureVariant = z
@@ -12,6 +13,23 @@ export const captureVariant = z
       )
       .refine((v) => Object.keys(v).length <= 20),
     quantity: z.number().int().min(0).max(1000000).nullable(),
+    unitCode: z.enum(["unit", "package", "box", "bundle"]).nullable().optional(),
+    unitsPerPackage: z.number().int().min(1).max(1000000).nullable().optional(),
+    barcode: z
+      .string()
+      .trim()
+      .refine(
+        validCaptureBarcode,
+        "Código de barras inválido. Confira o EAN/GTIN ou deixe em branco.",
+      )
+      .nullable()
+      .optional(),
+    lotCode: text(80).min(1).nullable().optional(),
+    expiresAt: z
+      .string()
+      .refine(validCaptureDate, "Informe uma data de validade válida.")
+      .nullable()
+      .optional(),
   })
   .strict();
 export const capturePayload = z
@@ -26,13 +44,30 @@ export const capturePayload = z
   })
   .strict()
   .superRefine((value, ctx) => {
+    for (const [i, v] of value.variants.entries()) {
+      if ((v.quantity ?? 0) > 0 && !v.unitCode)
+        ctx.addIssue({
+          code: "custom",
+          message: "Escolha unidade, pacote, caixa ou fardo antes de contar.",
+          path: ["variants", i, "unitCode"],
+        });
+      if (
+        v.unitsPerPackage != null &&
+        (!v.unitCode || (v.unitCode === "unit" && v.unitsPerPackage !== 1))
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "Confira o conteúdo da embalagem.",
+          path: ["variants", i, "unitsPerPackage"],
+        });
+    }
     const keys = value.variants.map((v) =>
       JSON.stringify(Object.entries(v.attributes).sort(([a], [b]) => a.localeCompare(b))),
     );
     if (new Set(keys).size !== keys.length)
       ctx.addIssue({
         code: "custom",
-        message: "Combine as quantidades da mesma cor e numeração em uma linha.",
+        message: "Combine as quantidades da mesma apresentação em uma linha.",
         path: ["variants"],
       });
   });
@@ -59,7 +94,23 @@ export function captureIdentity(
     value.name.trim().toLowerCase(),
     value.reference.trim().toLowerCase(),
     value.brandId,
-    [...new Set(value.variants.map((v) => v.attributes.cor?.toLowerCase()).filter(Boolean))].sort(),
+    [
+      ...new Set(
+        value.variants
+          .map((v) =>
+            JSON.stringify([
+              v.attributes.cor?.toLowerCase(),
+              v.attributes.variacao?.toLowerCase(),
+              v.attributes.conteudo?.toLowerCase(),
+              v.attributes.embalagem,
+              v.unitCode,
+              v.unitsPerPackage,
+              v.barcode,
+            ]),
+          )
+          .filter(Boolean),
+      ),
+    ].sort(),
   ]);
 }
 export const imageCandidate = z.object({
@@ -74,6 +125,14 @@ export function captureError(message?: string) {
     CATALOG_CAPTURE_CONFLICT:
       "Esta tentativa já foi salva com outros dados. Abra um novo cadastro.",
     CATALOG_CAPTURE_FORBIDDEN: "Seu perfil não permite esta operação.",
+    CATALOG_CAPTURE_CATEGORY_INVALID:
+      "Escolha uma categoria de supermercado, sem hortifruti, ou deixe pendente.",
+    CATALOG_BARCODE_INVALID: "Confira os dígitos do código de barras ou deixe em branco.",
+    CATALOG_BARCODE_CONFLICT:
+      "Este código de barras já está cadastrado. Confira o produto existente.",
+    CATALOG_PACKAGING_REQUIRED: "Escolha a apresentação antes de informar estoque.",
+    CATALOG_EXPIRY_INVALID:
+      "Confira a validade: produto vencido não pode entrar como estoque disponível.",
     CATALOG_CAPTURE_INVALID: "Confira os dados e as quantidades informadas.",
   };
   return (
