@@ -16,6 +16,9 @@ const source = (path: string) => readFileSync(new URL("../" + path, import.meta.
 const suggestion = {
   name: "Tênis",
   reference: null,
+  barcode: null,
+  lotCode: null,
+  expiresAt: null,
   brand: null,
   category: null,
   description: "Cabedal branco visível.",
@@ -40,7 +43,7 @@ test("photos accept only bounded inline image payloads, never URLs or SVG", () =
     assert.equal(catalogPhotoInput.safeParse({ images: [value] }).success, false);
   assert.equal(catalogPhotoInput.safeParse({ images: [] }).success, false);
   assert.equal(
-    catalogPhotoInput.safeParse({ images: Array(3).fill("data:image/jpeg;base64,AAAA") }).success,
+    catalogPhotoInput.safeParse({ images: Array(5).fill("data:image/jpeg;base64,AAAA") }).success,
     false,
   );
   assert.equal(

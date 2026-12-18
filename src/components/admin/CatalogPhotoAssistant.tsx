@@ -4,6 +4,8 @@ import { suggestCatalogPhoto } from "@/lib/smartscan/catalog-photo.functions";
 import {
   catalogPhotoSuggestion,
   MAX_CATALOG_PHOTO_BYTES,
+  MAX_CATALOG_PHOTOS,
+  appendCatalogPhotos,
   type CatalogPhotoSuggestion,
 } from "@/lib/smartscan/catalog-photo";
 import { validateSmartScanImage } from "@/lib/smartscan/schema";
@@ -37,20 +39,21 @@ export function CatalogPhotoAssistant({
     if (!files?.length) return;
     setError("");
     setSuggestion(null);
-    setImages([]);
     setBusy(true);
     try {
-      if (files.length > 2) throw Error("Selecione até duas fotos do mesmo produto.");
+      if (images.length + files.length > MAX_CATALOG_PHOTOS)
+        throw Error("Use até quatro fotos do mesmo produto.");
       const selected: File[] = [];
       for (const file of Array.from(files)) {
         const problem = validateSmartScanImage(file);
         if (problem) throw Error(problem);
-        const resized = await createSmartScanThumbnail(file, 1600);
+        let resized = await createSmartScanThumbnail(file, 1600);
+        if (resized && resized.size > 600000) resized = await createSmartScanThumbnail(file, 1200);
         if (!resized || resized.size > MAX_CATALOG_PHOTO_BYTES)
           throw Error("Foto muito grande. Envie uma imagem menor.");
         selected.push(resized);
       }
-      setImages(selected);
+      setImages(appendCatalogPhotos(images, selected));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Foto inválida.");
     } finally {
@@ -84,7 +87,14 @@ export function CatalogPhotoAssistant({
       </p>
       <p className="text-sm text-muted-foreground">
         Fotografe o produto ou a etiqueta. A IA sugere; você revisa. Nada é publicado e nenhum
-        estoque é lançado nesta análise. Ao analisar, você envia até duas fotos à OpenAI.
+        estoque é lançado nesta análise. Ao analisar, você envia até quatro fotos à OpenAI.
+      </p>
+      <p className="text-sm font-medium">
+        Fotos em sequência: frente → verso → código de barras → lote/validade (opcional). Uma foto
+        já permite começar.
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {images.length}/4 fotos · cada nova foto é adicionada às anteriores.
       </p>
       <label className="relative inline-flex min-h-12 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-primary px-5 py-3 font-semibold text-primary-foreground focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2">
         Tirar foto
@@ -94,8 +104,11 @@ export function CatalogPhotoAssistant({
           type="file"
           accept="image/*"
           capture="environment"
-          disabled={busy}
-          onChange={(event) => void select(event.target.files)}
+          disabled={busy || images.length >= MAX_CATALOG_PHOTOS}
+          onChange={(event) => {
+            void select(event.target.files);
+            event.target.value = "";
+          }}
         />
       </label>
       <p className="text-xs text-muted-foreground">
@@ -109,19 +122,37 @@ export function CatalogPhotoAssistant({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           multiple
-          disabled={busy}
-          onChange={(e) => void select(e.target.files)}
+          disabled={busy || images.length >= MAX_CATALOG_PHOTOS}
+          onChange={(e) => {
+            void select(e.target.files);
+            e.target.value = "";
+          }}
         />
       </label>
       {previews.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {previews.map((url, index) => (
-            <img
-              key={url}
-              src={url}
-              alt={"Foto " + (index + 1)}
-              className="h-24 w-24 rounded-lg object-contain"
-            />
+            <div key={url} className="space-y-1 text-center text-xs">
+              <img
+                key={url}
+                src={url}
+                alt={"Foto " + (index + 1)}
+                className="h-24 w-24 rounded-lg object-contain"
+              />
+              <p>Foto {index + 1}</p>
+              <button
+                type="button"
+                disabled={busy}
+                className="min-h-11 underline"
+                aria-label={"Remover foto " + (index + 1)}
+                onClick={() => {
+                  setImages((current) => current.filter((_, i) => i !== index));
+                  setSuggestion(null);
+                }}
+              >
+                Remover
+              </button>
+            </div>
           ))}
         </div>
       )}
@@ -137,7 +168,19 @@ export function CatalogPhotoAssistant({
         <div className="space-y-2 text-sm">
           <h4 className="font-semibold">Sugestões para sua revisão</h4>
           <p>{suggestion.name || "Nome não identificado"}</p>
-          <p>{suggestion.description || "Descrição não identificada"}</p>
+          <p className="whitespace-pre-line leading-relaxed">
+            {suggestion.description || "Descrição não identificada"}
+          </p>
+          {suggestion.barcode && (
+            <p>Código de barras lido: {suggestion.barcode} · confira na embalagem.</p>
+          )}
+          {suggestion.lotCode && <p>Lote lido: {suggestion.lotCode}</p>}
+          {suggestion.expiresAt && (
+            <p>Validade lida: {suggestion.expiresAt.split("-").reverse().join("/")}</p>
+          )}
+          <p className="text-xs text-muted-foreground">
+            O SKU interno é gerado automaticamente ao salvar.
+          </p>
           <p>
             {[suggestion.brand, suggestion.reference, suggestion.category]
               .filter(Boolean)

@@ -1,6 +1,21 @@
+import { validCaptureBarcode, validCaptureDate } from "./grocery-capture.ts";
 import { z } from "zod";
 export const CATALOG_PHOTO_FEATURE = "catalog_photo_draft";
 export const MAX_CATALOG_PHOTO_BYTES = 1_200_000;
+export const MAX_CATALOG_PHOTOS = 4;
+export const MAX_CATALOG_PHOTO_TOTAL_BYTES = 2_400_000;
+export function appendCatalogPhotos<T extends { size: number }>(
+  current: readonly T[],
+  added: readonly T[],
+): T[] {
+  const all = [...current, ...added];
+  if (all.length > MAX_CATALOG_PHOTOS) throw Error("Use até quatro fotos do mesmo produto.");
+  if (all.reduce((sum, f) => sum + f.size, 0) > MAX_CATALOG_PHOTO_TOTAL_BYTES)
+    throw Error(
+      "As fotos ficaram grandes. Remova uma ou fotografe mais perto apenas o trecho necessário.",
+    );
+  return all;
+}
 export const catalogPhotoInput = z
   .object({
     images: z
@@ -11,7 +26,15 @@ export const catalogPhotoInput = z
           .regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
       )
       .min(1)
-      .max(2),
+      .max(MAX_CATALOG_PHOTOS)
+      .refine(
+        (images) =>
+          images.reduce(
+            (sum, image) => sum + ((image.length - image.indexOf(",") - 1) * 3) / 4,
+            0,
+          ) <= MAX_CATALOG_PHOTO_TOTAL_BYTES,
+        "Fotos excedem o limite total.",
+      ),
   })
   .strict();
 // Structured Outputs must contain validation only; normalize after decoding.
@@ -23,6 +46,9 @@ function photoSuggestionSchema(normalize: boolean) {
       name: label,
       reference: label,
       brand: label,
+      barcode: normalize ? label.default(null) : label,
+      lotCode: normalize ? label.default(null) : label,
+      expiresAt: normalize ? label.default(null) : label,
       category: label,
       description: text().max(8000).nullable(),
       shortDescription: text().max(320).nullable(),
@@ -99,4 +125,26 @@ export function catalogPhotoFailure(error: unknown) {
   if (status === 400)
     return "A OpenAI recusou o formato da solicitação (AI_REQUEST). Avise o administrador.";
   return "Não foi possível analisar as fotos (AI_UNAVAILABLE). Verifique acesso, limite de uso e configuração com o administrador. O cadastro manual continua disponível.";
+}
+
+export function normalizePhotoIdentifiers(value: CatalogPhotoSuggestion): CatalogPhotoSuggestion {
+  const barcode = value.barcode?.replace(/[\s-]/g, "") ?? null;
+  const validBarcode = barcode && validCaptureBarcode(barcode) ? barcode : null;
+  const expiresAt = value.expiresAt && validCaptureDate(value.expiresAt) ? value.expiresAt : null;
+  return {
+    ...value,
+    barcode: validBarcode,
+    lotCode:
+      value.lotCode?.trim() && value.lotCode.trim().length <= 80 ? value.lotCode.trim() : null,
+    expiresAt,
+    notes: [
+      ...value.notes,
+      ...(value.barcode && !validBarcode
+        ? ["Código de barras não validado. Confira os números ou fotografe novamente."]
+        : []),
+      ...(value.expiresAt && !expiresAt
+        ? ["Validade não confirmada. Confira a data na embalagem."]
+        : []),
+    ].slice(0, 10),
+  };
 }

@@ -304,6 +304,9 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                         variacao: variacao ?? "",
                         conteudo: conteudo ?? "",
                         unitCode: groceryUnitSuggestion(embalagem),
+                        barcode: value.barcode ?? "",
+                        lotCode: value.lotCode ?? "",
+                        expiresAt: value.expiresAt ?? "",
                       },
                     ]);
                     setStep(1);
