@@ -1,3 +1,4 @@
+import { contextualBrandChoices } from "../src/lib/smartscan/grocery-capture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -163,4 +164,15 @@ test("mobile grocery flow keeps camera gallery skip and final save without footw
     assert.ok(ui.includes(phrase));
   assert.doesNotMatch(ui, /uma unidade é um par|Quais cores e tamanhos|Adicionar cor/);
   assert.match(ui, /groceryCategories/);
+});
+
+test("brand picker does not advertise legacy footwear brands and keeps selected or explicitly searched brands", () => {
+  const brands = [
+    { id: "old", name: "Adidas" },
+    { id: "grocery", name: "L Oréal Paris" },
+  ];
+  assert.deepEqual(contextualBrandChoices(brands, "", "grocery"), [brands[1]]);
+  assert.deepEqual(contextualBrandChoices(brands, "", ""), []);
+  assert.deepEqual(contextualBrandChoices([brands[1]], "L Oréal", ""), [brands[1]]);
+  assert.deepEqual(contextualBrandChoices([brands[0]], "Adidas", ""), [brands[0]]);
 });

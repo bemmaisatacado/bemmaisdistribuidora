@@ -53,3 +53,12 @@ export function groceryUnitSuggestion(value: string | undefined): GroceryUnit | 
   };
   return map[value?.trim().toLowerCase() ?? ""] ?? "";
 }
+
+/** Reference lists never suggest unrelated legacy brands before an operator searches. */
+export function contextualBrandChoices<T extends { id: string }>(
+  filtered: readonly T[],
+  query: string,
+  selectedId: string,
+) {
+  return query.trim() ? filtered : filtered.filter((item) => item.id === selectedId);
+}

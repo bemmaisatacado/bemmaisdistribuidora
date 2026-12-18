@@ -1,3 +1,4 @@
+import { contextualBrandChoices } from "@/lib/smartscan/grocery-capture";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -47,9 +48,11 @@ export function CatalogReferencePicker({
   );
   const selected = options.find((item) => item.id === value);
   const normalized = normalizeCatalogReferenceName(query);
-  const filtered = options.filter((item) =>
+  const matching = options.filter((item) =>
     catalogReferenceKey(item.name).includes(catalogReferenceKey(normalized)),
   );
+  const filtered =
+    kind === "brand" ? contextualBrandChoices(matching, normalized, value) : matching;
   const create = async () => {
     setError(null);
     setMessage(null);
@@ -137,6 +140,13 @@ export function CatalogReferencePicker({
             </option>
           ))}
         </SelectInput>
+      )}
+      {kind === "brand" && !normalized && (
+        <p className="text-xs text-muted-foreground">
+          {selected
+            ? "Marca selecionada. Para trocar, pesquise a marca da embalagem."
+            : "Digite a marca da embalagem para buscar ou criar. Não mostramos marcas antigas sem pesquisa."}
+        </p>
       )}
       <div className="max-h-40 overflow-auto rounded-lg bg-surface-elevated">
         {filtered.map((item) => (
