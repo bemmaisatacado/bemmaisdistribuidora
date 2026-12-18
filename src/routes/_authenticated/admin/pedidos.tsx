@@ -243,7 +243,7 @@ function Orders() {
                 },
                 {
                   key: "fulfillment",
-                  label: "Fulfillment",
+                  label: "Preparação",
                   render: (order) => (
                     <Badge
                       value={order.fulfillmentStatus}

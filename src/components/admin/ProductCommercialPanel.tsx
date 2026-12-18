@@ -1,3 +1,4 @@
+import { STATUS_LABEL } from "@/lib/admin/format";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -106,7 +107,7 @@ export function ProductCommercialPanel({
     <div className="space-y-5">
       <Panel
         title="Custo, fornecimento e venda"
-        description="Área exclusiva do Super Admin. Custo fica na oferta; preço de venda fica na loja. Nenhum valor financeiro é gravado no Product Master."
+        description="Área exclusiva do Super Admin. Custo fica na oferta; preço de venda fica na loja. Nenhum valor financeiro é gravado no produto do catálogo."
       >
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <Field label="Oferta">
@@ -124,7 +125,7 @@ export function ProductCommercialPanel({
               <option value="">Criar / reutilizar oferta</option>
               {data?.offers.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.supplier} · {o.status}
+                  {o.supplier} · {STATUS_LABEL[o.status] ?? "Não informado"}
                 </option>
               ))}
             </SelectInput>
@@ -204,7 +205,7 @@ export function ProductCommercialPanel({
           </Field>
           <Field
             label="Acréscimo sobre custo (%) — opcional"
-            hint="Markup não é margem sobre venda. Em branco preserva as regras atuais."
+            hint="Acréscimo sobre o custo não é margem sobre venda. Em branco preserva as regras atuais."
           >
             <TextInput
               inputMode="decimal"

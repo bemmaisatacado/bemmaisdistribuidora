@@ -69,14 +69,14 @@ export function FulfillmentPanel({
     confirmation !== null && confirmation !== "start" && confirmation.status === "packed";
   return (
     <Panel
-      title="Fulfillment operacional"
+      title="Preparação operacional"
       description="Separação e baixa física por responsável. Sem transportadora, envio ou entrega registrados."
     >
       {query.isLoading ? (
         <p className="p-5 text-sm">Carregando operação…</p>
       ) : query.isError ? (
         <p className="p-5 text-sm text-muted-foreground">
-          Fulfillment indisponível. Verifique a ativação da migration.
+          Preparação indisponível. Verifique a ativação da migration.
         </p>
       ) : (
         <>
@@ -96,7 +96,7 @@ export function FulfillmentPanel({
           )}
           {!query.data?.groups.length && (
             <p className="py-3 text-sm text-muted-foreground">
-              Nenhum fulfillment iniciado. Pedidos pendentes não geram execução física.
+              Nenhum preparação iniciado. Pedidos pendentes não geram execução física.
             </p>
           )}
           <div className="divide-y">
@@ -121,7 +121,7 @@ export function FulfillmentPanel({
                 </div>
                 <dl className="grid gap-2 text-sm sm:grid-cols-3">
                   <div>
-                    <dt className="text-muted-foreground">Stock owner</dt>
+                    <dt className="text-muted-foreground">Responsável pelo estoque</dt>
                     <dd>{group.stockOwner ?? "Não informado"}</dd>
                   </div>
                   <div>
@@ -129,7 +129,7 @@ export function FulfillmentPanel({
                     <dd>{group.supplier ?? "Não informado"}</dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Seller</dt>
+                    <dt className="text-muted-foreground">Vendedor</dt>
                     <dd>{group.seller ?? "Não informado"}</dd>
                   </div>
                 </dl>

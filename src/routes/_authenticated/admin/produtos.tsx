@@ -189,7 +189,7 @@ function Products() {
   return (
     <>
       <PageHeader
-        eyebrow="Product Master"
+        eyebrow="produto do catálogo"
         title="Central de Catálogo"
         description="Identidade global separada de ofertas, custos e lojas."
         actions={
@@ -536,7 +536,7 @@ function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () 
             <p className="text-xs font-bold uppercase tracking-widest text-primary">
               {mode === "quick" ? "Cadastro rápido" : `Cadastro completo · etapa ${step + 1}/3`}
             </p>
-            <h2 className="mt-1 text-xl font-bold">Novo Product Master</h2>
+            <h2 className="mt-1 text-xl font-bold">Novo produto do catálogo</h2>
           </div>
           <Btn variant="ghost" onClick={onClose}>
             Cancelar

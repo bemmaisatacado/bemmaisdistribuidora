@@ -169,17 +169,17 @@ const TONE_CLS: Record<Tone, string> = {
 };
 export function toneFor(value: string): Tone {
   if (["active", "approved", "paid", "settled", "published", "available", "completed", "enabled"].includes(value)) return "ok";
-  if (["pending", "pending_review", "processing", "scheduled", "in_review"].includes(value)) return "warn";
+  if (["warning", "pending", "pending_review", "processing", "scheduled", "in_review"].includes(value)) return "warn";
   if (["rejected", "failed", "suspended", "chargeback", "blocked", "overdue", "canceled", "cancelled", "refunded"].includes(value)) return "bad";
   if (["draft", "paused", "disabled", "archived", "inactive"].includes(value)) return "neutral";
   return "info";
 }
-export function Badge({ value, tone, label }: { value: string; tone?: Tone | undefined; label?: string }) {
+export function Badge({ value, tone, label, children }: { value: string; tone?: Tone | undefined; label?: string; children?: ReactNode }) {
   const t = tone ?? toneFor(value);
   return (
     <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold", TONE_CLS[t])}>
       <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
-      {label ?? STATUS_LABEL[value] ?? value}
+      {label ?? children ?? STATUS_LABEL[value] ?? value}
     </span>
   );
 }

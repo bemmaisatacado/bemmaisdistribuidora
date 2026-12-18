@@ -391,7 +391,7 @@ function Dashboard() {
             icon={Package}
             label="Produtos no catálogo"
             value={m ? num(m.products) : "—"}
-            hint="Product Masters não arquivados"
+            hint="produtos do catálogo não arquivados"
           />
           <MetricCard
             icon={Package}

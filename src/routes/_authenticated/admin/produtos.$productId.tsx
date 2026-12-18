@@ -771,7 +771,8 @@ function ProductLifecycleManager({
         </div>
         {!actions.length && (
           <p className="rounded-lg bg-secondary px-3 py-2 text-sm text-muted-foreground">
-            Este Product Master está arquivado e não possui transições operacionais disponíveis.
+            Este produto do catálogo está arquivado e não possui transições operacionais
+            disponíveis.
           </p>
         )}
         {product.status === "approved" && requirements.length > 0 && (
@@ -843,7 +844,7 @@ function ProductMasterEditor({
     setError(null);
     setSuccess(null);
     if (!draft.name.trim()) {
-      setError("Informe o nome do Product Master.");
+      setError("Informe o nome do produto.");
       return;
     }
     if (isCategoryChangeBlocked(product.category_id, draft.categoryId || null, variants)) {
@@ -871,12 +872,12 @@ function ProductMasterEditor({
       );
       return;
     }
-    setSuccess("Product Master atualizado.");
+    setSuccess("Produto atualizado.");
     reload();
   };
   return (
     <Panel
-      title="Editar Product Master"
+      title="Editar produto do catálogo"
       description="Identidade comercial e dados descritivos. SKU e código interno pertencem às variantes."
       actions={
         <div className="flex gap-2">
@@ -1580,7 +1581,7 @@ function ContentManager({
           onSave={(config) => upd(editing.id, { config })}
         />
       )}
-      <Panel title="Preview">
+      <Panel title="Prévia">
         <div className="p-5">
           <ProductRichContent
             blocks={visibleContentBlocks(blocks).map((block) => ({
@@ -1707,7 +1708,7 @@ function BasicBlockForm({
               />
             )}
             <input
-              placeholder="Alt text"
+              placeholder="Texto alternativo"
               value={String(config.alt || "")}
               onChange={(e) => set("alt", e.target.value)}
             />

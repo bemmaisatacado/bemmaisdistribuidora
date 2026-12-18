@@ -167,7 +167,7 @@ export function StoreBuilderWorkspace({ store }: { store: any }) {
         ))}
       </aside>
       <div className="space-y-5">
-        <Panel title="Preview" description="Rascunho visual; salvar não publica a loja.">
+        <Panel title="Prévia" description="Rascunho visual; salvar não publica a loja.">
           <div className="m-5 overflow-hidden rounded-2xl border" style={preview}>
             <div className="flex items-center gap-3 border-b p-4">
               <img
@@ -438,7 +438,7 @@ export function StoreBuilderWorkspace({ store }: { store: any }) {
               <TextInput
                 value={newPage.slug}
                 onChange={(e) => setNewPage({ ...newPage, slug: e.target.value })}
-                placeholder="Slug"
+                placeholder="Identificador na URL"
               />
               <textarea
                 className="min-h-32 w-full rounded-lg border p-3"
@@ -451,7 +451,7 @@ export function StoreBuilderWorkspace({ store }: { store: any }) {
           </Panel>
         ) : null}
         {tab === "seo" ? (
-          <Panel title="SEO global">
+          <Panel title="Visibilidade nos buscadores">
             <div className="grid gap-3 p-5">
               <Field label="Título padrão">
                 <TextInput
@@ -481,7 +481,7 @@ export function StoreBuilderWorkspace({ store }: { store: any }) {
                 />{" "}
                 Desativar indexação
               </label>
-              <Btn onClick={() => save.mutate()}>Salvar SEO</Btn>
+              <Btn onClick={() => save.mutate()}>Salvar visibilidade</Btn>
             </div>
           </Panel>
         ) : null}

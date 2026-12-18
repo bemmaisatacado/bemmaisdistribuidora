@@ -45,7 +45,7 @@ export function AdminShell({ email, children }: { email: string; children: React
             <button className="ml-auto rounded-md p-1 text-ink-muted hover:text-ink-foreground lg:hidden" onClick={() => setOpen(false)} aria-label="Fechar menu"><X className="h-5 w-5" /></button>
           </div>
 
-          <nav aria-label="Super Admin" className="relative flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3 pb-6 pt-2 [scrollbar-width:thin]">
+          <nav aria-label="Administração geral" className="relative flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3 pb-6 pt-2 [scrollbar-width:thin]">
             {ADMIN_NAV.map((s) => (
               <div key={s.title}>
                 <p className={cn("px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-muted/60", mini && "lg:sr-only")}>{s.title}</p>
@@ -83,7 +83,7 @@ export function AdminShell({ email, children }: { email: string; children: React
                   <DropdownMenuTrigger className="ml-1 flex items-center gap-2 rounded-xl p-1 pr-2 transition-colors hover:bg-secondary">
                     <span className="grid h-8 w-8 place-items-center rounded-lg bg-surface-dark font-display text-xs font-bold text-ink-foreground">{initials}</span>
                     <span className="hidden text-left leading-tight md:block">
-                      <span className="block text-xs font-semibold">Super Admin</span>
+                      <span className="block text-xs font-semibold">Administração geral</span>
                       <span className="block max-w-[140px] truncate text-[11px] text-muted-foreground">{email}</span>
                     </span>
                     <ChevronDown className="hidden h-3.5 w-3.5 text-muted-foreground md:block" />

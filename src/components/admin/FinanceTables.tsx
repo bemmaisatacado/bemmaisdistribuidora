@@ -40,7 +40,7 @@ export function Allocations() {
   const q = usePaged("fin-alloc", page, (a, b) => supabase.from("payment_allocations").select("id,amount,beneficiary_role,via_provider_split,created_at,organizations(name)", { count: "exact" }).order("created_at", { ascending: false }).range(a, b));
   type R = NonNullable<typeof q.data>["rows"][number];
   return (<>
-    <PageHeader eyebrow="Financeiro" title="Allocations" description="Direito econômico de cada participante em cada pagamento. Participantes são dinâmicos — não há composição fixa." />
+    <PageHeader eyebrow="Financeiro" title="Distribuição de valores" description="Direito econômico de cada participante em cada pagamento. Participantes são dinâmicos — não há composição fixa." />
     <Panel><DataTable<R> rowKey={(r) => r.id} rows={q.data?.rows} loading={q.isLoading} empty="Nenhuma divisão registrada." columns={[
       { key: "d", label: "Data", render: (r) => dateTime(r.created_at) },
       { key: "b", label: "Beneficiário", render: (r) => r.organizations?.name ?? "—" },

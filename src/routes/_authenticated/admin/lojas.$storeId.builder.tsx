@@ -39,7 +39,7 @@ function Builder() {
     onError: (error) =>
       setPublishError(error instanceof Error ? error.message : "Não foi possível publicar a loja."),
   });
-  if (q.isLoading) return <p className="p-8">Carregando Builder…</p>;
+  if (q.isLoading) return <p className="p-8">Carregando editor…</p>;
   if (!q.data) return <p className="p-8">Loja não encontrada.</p>;
   const s = q.data as typeof q.data & {
     favicon_url?: string | null;
@@ -68,7 +68,7 @@ function Builder() {
           <>
             <Link to="/s/$slug" params={{ slug: s.slug }} search={{ preview: storeId }}>
               <Btn variant="outline">
-                <ExternalLink className="h-4 w-4" /> Preview do rascunho
+                <ExternalLink className="h-4 w-4" /> Prévia do rascunho
               </Btn>
             </Link>
             <Btn disabled={!!missing.length || publish.isPending} onClick={() => publish.mutate()}>

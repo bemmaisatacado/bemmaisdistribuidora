@@ -249,7 +249,10 @@ function Order360() {
       <FulfillmentPanel client={orderRpc} orderId={orderId} />
       <OrderAddressPanel client={orderRpc} orderId={orderId} />
       <LogisticsPanel client={orderRpc} orderId={orderId} />
-      <Panel title="Itens" description="Snapshots históricos preservados no momento da compra.">
+      <Panel
+        title="Itens"
+        description="Registro históricos históricos preservados no momento da compra."
+      >
         <DataTable
           rowKey={(item) => item.id}
           rows={order.items}
@@ -311,7 +314,7 @@ function Order360() {
             },
             {
               key: "fulfillment",
-              label: "Fulfillment",
+              label: "Preparação",
               render: (item) => (
                 <Badge
                   value={item.fulfillmentStatus}
@@ -325,7 +328,7 @@ function Order360() {
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel
           title="Participantes"
-          description="Contexto por fornecedor, owner de estoque ou fulfillment."
+          description="Contexto por fornecedor, owner de estoque ou preparação."
         >
           {participants.size ? (
             <div className="divide-y">

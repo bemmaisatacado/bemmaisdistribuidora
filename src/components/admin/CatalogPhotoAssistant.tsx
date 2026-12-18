@@ -79,9 +79,9 @@ export function CatalogPhotoAssistant({
   return (
     <section
       className="space-y-3 rounded-xl bg-secondary p-4"
-      aria-label="SmartScan somente catálogo"
+      aria-label="Cadastro por foto com IA"
     >
-      <h3 className="font-semibold">SmartScan · Cadastrar por foto</h3>
+      <h3 className="font-semibold">Cadastrar por foto com IA</h3>
       <p className="text-sm font-medium">
         A captura serve apenas para identificar o produto e nunca vira foto oficial.
       </p>

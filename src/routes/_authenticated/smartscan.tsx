@@ -234,7 +234,7 @@ function SmartScan() {
     <main className="mx-auto min-h-screen max-w-3xl bg-canvas px-4 py-6 sm:px-6">
       <PageHeader
         eyebrow="Operação móvel"
-        title="SmartScan"
+        title="Cadastro por foto"
         description="Fotografe, revise e cadastre. A IA sugere dados; a confirmação é sempre humana."
       />
       <Panel className="space-y-5 p-4 sm:p-6">

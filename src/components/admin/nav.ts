@@ -53,7 +53,7 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: "Visão geral",
     items: [
-      { label: "Dashboard", icon: LayoutDashboard, to: "/admin" },
+      { label: "Painel de gestão", icon: LayoutDashboard, to: "/admin" },
       { label: "Central Operacional", icon: Radar, to: "/admin/operacional" },
     ],
   },
@@ -70,7 +70,7 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: "Catálogo",
     items: [
-      { label: "SmartScan", icon: ScanLine, to: "/smartscan" },
+      { label: "Cadastro por foto", icon: ScanLine, to: "/smartscan" },
       { label: "Produtos", icon: Package, to: "/admin/produtos" },
       { label: "Categorias", icon: FolderTree, to: "/admin/categorias" },
       { label: "Marcas", icon: Tag, to: "/admin/marcas" },
@@ -90,7 +90,7 @@ export const ADMIN_NAV: NavSection[] = [
     title: "Operação",
     items: [
       { label: "Pedidos", icon: ShoppingCart, to: "/admin/pedidos" },
-      { label: "Fulfillments", icon: Truck, soon: "fulfillments" },
+      { label: "Preparação de pedidos", icon: Truck, soon: "fulfillments" },
       { label: "Logística", icon: MapPin, soon: "logistica" },
       { label: "Ocorrências", icon: AlertTriangle, soon: "ocorrencias" },
     ],
@@ -100,7 +100,7 @@ export const ADMIN_NAV: NavSection[] = [
     items: [
       { label: "Visão Geral", icon: Wallet, to: "/admin/financeiro" },
       { label: "Transações", icon: ArrowLeftRight, to: "/admin/financeiro/transacoes" },
-      { label: "Allocations", icon: Split, to: "/admin/financeiro/allocations" },
+      { label: "Distribuição de valores", icon: Split, to: "/admin/financeiro/allocations" },
       { label: "Recebíveis", icon: Clock, to: "/admin/financeiro/recebiveis" },
       { label: "Repasses", icon: Send, to: "/admin/financeiro/repasses" },
       { label: "Contas Recebedoras", icon: Landmark, to: "/admin/financeiro/contas" },
@@ -112,9 +112,9 @@ export const ADMIN_NAV: NavSection[] = [
   {
     title: "Crescimento",
     items: [
-      { label: "Marketing", icon: Megaphone, soon: "marketing" },
+      { label: "Divulgação", icon: Megaphone, soon: "marketing" },
       { label: "Conteúdos", icon: FileText, soon: "conteudos" },
-      { label: "Academy", icon: GraduationCap, soon: "academy" },
+      { label: "Academia", icon: GraduationCap, soon: "academy" },
     ],
   },
   {
@@ -122,7 +122,7 @@ export const ADMIN_NAV: NavSection[] = [
     items: [
       { label: "Central de IA", icon: Sparkles, to: "/admin/ia" },
       { label: "Automações", icon: Workflow, soon: "automacoes" },
-      { label: "Insights", icon: Lightbulb, soon: "insights" },
+      { label: "Análises", icon: Lightbulb, soon: "insights" },
     ],
   },
   {

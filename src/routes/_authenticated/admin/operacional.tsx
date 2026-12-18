@@ -94,7 +94,7 @@ const ITEMS: Item[] = [
     key: "orgs_pending",
     to: "/admin/empresas",
   },
-  { label: "Fulfillments atrasados", icon: Truck, level: "pending", soon: "fulfillments" },
+  { label: "Preparações atrasados", icon: Truck, level: "pending", soon: "fulfillments" },
   { label: "Integrações com falha", icon: Plug, level: "pending", soon: "integracoes" },
   { label: "Ocorrências", icon: AlertTriangle, level: "pending", soon: "ocorrencias" },
 ];

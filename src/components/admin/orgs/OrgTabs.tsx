@@ -1829,7 +1829,7 @@ export function FinanceTab({ ctx }: { ctx: OrgCtx }) {
         </div>
       </Panel>
       <Panel
-        title="Ledger (últimos lançamentos)"
+        title="Livro de lançamentos (mais recentes)"
         description="Imutável. Correções aparecem como estornos."
       >
         <DataTable<L>

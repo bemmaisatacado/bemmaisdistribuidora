@@ -133,7 +133,7 @@ export function LogisticsPanel({
   return (
     <Panel
       title="Logística"
-      description="Preparação de remessas e volumes por fulfillment. Sem contratação de frete."
+      description="Preparação de remessas e volumes por preparação. Sem contratação de frete."
     >
       {query.isLoading ? (
         <p className="py-4 text-sm">Carregando logística…</p>
@@ -158,7 +158,7 @@ export function LogisticsPanel({
           </div>
           {!query.data?.shipments.length && (
             <p className="py-4 text-sm text-muted-foreground">
-              Nenhuma remessa preparada. O fulfillment precisa ter baixa física confirmada.
+              Nenhuma remessa preparada. O preparação precisa ter baixa física confirmada.
             </p>
           )}
           <div className="divide-y">
@@ -176,15 +176,15 @@ export function LogisticsPanel({
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Fornecedor: {shipment.supplier ?? "Não informado"} · Seller:{" "}
-                  {shipment.seller ?? "Não informado"} · Stock owner:{" "}
+                  Fornecedor: {shipment.supplier ?? "Não informado"} · Vendedor:{" "}
+                  {shipment.seller ?? "Não informado"} · Responsável pelo estoque:{" "}
                   {shipment.stockOwner ?? "Não informado"}
                 </p>
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
                     <h4 className="mb-2 text-sm font-semibold">Destino autorizado</h4>
                     <p className="mb-2 text-xs text-muted-foreground">
-                      Snapshot do pedido ou correção operacional registrada separadamente.
+                      Registro histórico do pedido ou correção operacional registrada separadamente.
                     </p>
                     <Address value={shipment.recipient} />
                   </div>
@@ -254,7 +254,7 @@ export function LogisticsPanel({
             <DialogTitle>Preparar remessa · {editing?.owner}</DialogTitle>
             <DialogDescription>
               Informe apenas dados operacionais reais. Destinatário e responsáveis vêm do
-              pedido/fulfillment. Nenhuma etiqueta será emitida.
+              pedido/preparação. Nenhuma etiqueta será emitida.
             </DialogDescription>
           </DialogHeader>
           <label className="text-sm">

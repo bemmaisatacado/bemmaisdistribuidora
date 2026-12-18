@@ -83,7 +83,7 @@ export function SimpleRefPage({
             },
             {
               key: "s",
-              label: "Slug",
+              label: "Identificador na URL",
               render: (r) => <span className="text-xs text-muted-foreground">{r.slug}</span>,
             },
             {

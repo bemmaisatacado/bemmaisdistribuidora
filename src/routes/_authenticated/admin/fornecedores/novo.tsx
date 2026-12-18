@@ -354,7 +354,7 @@ function NewSupplier() {
                 <Toggle key={mo.key} on={f.modalities.includes(mo.key)} onClick={() => up({ modalities: toggle(f.modalities, mo.key) })}>{mo.label}</Toggle>
               ))}
               <Toggle on={f.own_inventory} onClick={() => up({ own_inventory: !f.own_inventory })}>Estoque próprio</Toggle>
-              <Toggle on={f.own_fulfillment} onClick={() => up({ own_fulfillment: !f.own_fulfillment })}>Fulfillment próprio</Toggle>
+              <Toggle on={f.own_fulfillment} onClick={() => up({ own_fulfillment: !f.own_fulfillment })}>Preparação próprio</Toggle>
               <Toggle on={f.operate_store} onClick={() => up({ operate_store: !f.operate_store })}>Loja própria</Toggle>
             </div>
             <Field label="Quem despacha os pedidos?">
@@ -426,7 +426,7 @@ function NewSupplier() {
             <Review title="Identificação" rows={[["Nome", f.name], ["Razão social", f.legal_name], ["Documento", formatDocument(f.document)], ["Contato", [f.email, f.whatsapp].filter(Boolean).join(" · ")]]} />
             <Review title="Perfil" rows={[["Tipo", SUPPLIER_TYPE_LABEL[f.supplier_type] ?? ""], ["Categorias", catNames.join(", ")]]} />
             <Review title="Endereço" rows={[["Local", [f.street, f.street_number, f.district, f.city, f.state].filter(Boolean).join(", ")]]} />
-            <Review title="Operação" rows={[["Modalidades", SUPPLY_MODALITIES.filter((x) => f.modalities.includes(x.key)).map((x) => x.label).join(", ")], ["Extras", [f.own_inventory && "Estoque próprio", f.own_fulfillment && "Fulfillment", f.operate_store && "Loja"].filter(Boolean).join(", ")], ["Despacho", FULFILLMENT_LABEL[f.fulfillment_mode] ?? ""]]} />
+            <Review title="Operação" rows={[["Modalidades", SUPPLY_MODALITIES.filter((x) => f.modalities.includes(x.key)).map((x) => x.label).join(", ")], ["Extras", [f.own_inventory && "Estoque próprio", f.own_fulfillment && "Preparação de pedidos", f.operate_store && "Loja"].filter(Boolean).join(", ")], ["Despacho", FULFILLMENT_LABEL[f.fulfillment_mode] ?? ""]]} />
             <Review title="Condições" rows={[["Pedido mínimo", f.min_order_value && `R$ ${f.min_order_value}`], ["Qtd. mínima", f.min_quantity], ["Preparação", f.prep_days && `${f.prep_days} dias`], ["Expedição", f.ship_days && `${f.ship_days} dias`]]} />
             <Review title="Financeiro e acesso" rows={[["Recebimento", f.payout_method ? PAYOUT_LABEL[f.payout_method] ?? "" : "Definir depois"], ["Chave Pix", f.payout_method === "pix" ? maskTail(f.pix_key) : ""], ["Acesso", f.access === "invite" ? `Convite para ${f.inviteEmail || f.email}` : "Somente cadastro"]]} />
           </div>
