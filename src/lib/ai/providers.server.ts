@@ -3,17 +3,26 @@
  * Add a provider by implementing AiProvider and registering it in PROVIDERS.
  */
 export type AiMessage = { role: "system" | "user" | "assistant"; content: string };
-export type AiResult = { text: string; inputTokens?: number | undefined; outputTokens?: number | undefined };
+export type AiResult = {
+  text: string;
+  inputTokens?: number | undefined;
+  outputTokens?: number | undefined;
+};
 
 export interface AiProvider {
   key: string;
   secretName: string;
+  catalogPhotos?(opts: { model: string; apiKey: string; images: string[] }): Promise<AiResult>;
   complete(opts: { model: string; messages: AiMessage[]; apiKey: string }): Promise<AiResult>;
 }
 
 const openai: AiProvider = {
   key: "openai",
   secretName: "OPENAI_API_KEY",
+  async catalogPhotos(opts) {
+    const { completeCatalogPhoto } = await import("../smartscan/catalog-photo.server");
+    return completeCatalogPhoto(opts);
+  },
   async complete({ model, messages, apiKey }) {
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -21,8 +30,15 @@ const openai: AiProvider = {
       body: JSON.stringify({ model, messages }),
     });
     if (!res.ok) throw new Error(`AI provider error ${res.status}`);
-    const json = (await res.json()) as { choices: { message: { content: string } }[]; usage?: { prompt_tokens: number; completion_tokens: number } };
-    return { text: json.choices[0]?.message?.content ?? "", inputTokens: json.usage?.prompt_tokens, outputTokens: json.usage?.completion_tokens };
+    const json = (await res.json()) as {
+      choices: { message: { content: string } }[];
+      usage?: { prompt_tokens: number; completion_tokens: number };
+    };
+    return {
+      text: json.choices[0]?.message?.content ?? "",
+      inputTokens: json.usage?.prompt_tokens,
+      outputTokens: json.usage?.completion_tokens,
+    };
   },
 };
 

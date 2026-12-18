@@ -40,6 +40,12 @@ import {
   lifecycleTransitionRequest,
 } from "@/lib/catalog/product-lifecycle";
 import { useCatalogRefs } from "@/lib/admin/queries";
+import { CatalogPhotoAssistant } from "@/components/admin/CatalogPhotoAssistant";
+import {
+  matchingCatalogReference,
+  suggestedCatalogAttributes,
+} from "@/lib/smartscan/catalog-photo";
+import { toast } from "sonner";
 import { CatalogReferencePicker } from "@/components/admin/CatalogReferencePicker";
 
 type Status = Database["public"]["Enums"]["catalog_status"];
@@ -349,6 +355,10 @@ function CatalogFilter({
 function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () => void }) {
   const qc = useQueryClient(),
     refs = useCatalogRefs();
+  const [description, setDescription] = useState(""),
+    [shortDescription, setShortDescription] = useState(""),
+    [photoAttributes, setPhotoAttributes] = useState<Record<string, string>>({}),
+    [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [step, setStep] = useState(0),
     [name, setName] = useState(""),
     [reference, setReference] = useState(""),
@@ -409,22 +419,55 @@ function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () 
         throw new Error(
           "Selecione valores para todos os atributos de variante antes de criar o produto.",
         );
-      const { error } = await db.rpc("create_product_master", {
+      const { data: productId, error } = await db.rpc("create_product_master", {
         _name: name,
+        _description: description || null,
+        _short_description: shortDescription || null,
         _slug: name,
         _category_id: category || null,
         _brand_id: brand || null,
         _reference: reference || null,
         _variants: matrix.variants.map((variant) => ({
           ...variant,
+          attributes: { ...photoAttributes, ...variant.attributes },
           sku: "",
           internal_code: "",
           gtin: null,
         })),
       });
       if (error) throw error;
+      let failed = 0;
+      for (let index = 0; index < photoFiles.length; index++) {
+        try {
+          const file = photoFiles[index],
+            path = productId + "/" + crypto.randomUUID() + ".webp";
+          const upload = await db.storage
+            .from("product-media")
+            .upload(path, file, { contentType: "image/webp", upsert: false });
+          if (upload.error) {
+            failed++;
+            continue;
+          }
+          const media = await db.from("product_media").insert({
+            product_id: productId,
+            storage_path: path,
+            alt_text: name,
+            sort_order: index,
+            is_primary: index === 0,
+          });
+          if (media.error) failed++;
+        } catch {
+          failed++;
+        }
+      }
+      return { failed };
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      if (result.failed)
+        toast.warning(
+          "Produto criado, mas há fotos pendentes. Adicione-as no detalhe do produto; não recrie o cadastro.",
+        );
+      else toast.success("Produto criado em rascunho.");
       qc.invalidateQueries({ queryKey: ["catalog-central"] });
       onClose();
     },
@@ -492,6 +535,26 @@ function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () 
         </header>
         {step === 0 && (
           <div className="grid gap-4">
+            <CatalogPhotoAssistant
+              onApply={(value, files) => {
+                if (value.name) setName(value.name);
+                if (value.reference) setReference(value.reference);
+                if (value.description) setDescription(value.description);
+                if (value.shortDescription) setShortDescription(value.shortDescription);
+                const brandId = matchingCatalogReference(value.brand, refs.data?.brands ?? []);
+                if (brandId) setBrand(brandId);
+                const categoryId = matchingCatalogReference(
+                  value.category,
+                  refs.data?.categories ?? [],
+                );
+                if (categoryId) {
+                  setCategory(categoryId);
+                  setMatrixValues({});
+                }
+                setPhotoAttributes(suggestedCatalogAttributes(value));
+                setPhotoFiles(files);
+              }}
+            />
             <label>
               Nome
               <TextInput value={name} onChange={(e) => setName(e.target.value)} autoFocus />
@@ -500,6 +563,42 @@ function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () 
               Modelo / referência
               <TextInput value={reference} onChange={(e) => setReference(e.target.value)} />
             </label>
+            <label>
+              Descrição curta
+              <TextInput
+                value={shortDescription}
+                maxLength={320}
+                onChange={(e) => setShortDescription(e.target.value)}
+              />
+            </label>
+            <label>
+              Descrição
+              <textarea
+                className="mt-1 min-h-28 w-full rounded-xl border border-border bg-background p-3"
+                value={description}
+                maxLength={8000}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </label>
+            {Object.keys(photoAttributes).length > 0 && (
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-semibold">
+                  Atributos sugeridos — confira antes de salvar
+                </legend>
+                {Object.entries(photoAttributes).map(([code, value]) => (
+                  <label key={code} className="block text-sm">
+                    {code}
+                    <TextInput
+                      value={value}
+                      maxLength={160}
+                      onChange={(e) =>
+                        setPhotoAttributes((current) => ({ ...current, [code]: e.target.value }))
+                      }
+                    />
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5 text-sm">
                 <span className="text-xs font-semibold text-foreground/80">Categoria</span>
