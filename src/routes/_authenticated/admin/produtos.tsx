@@ -1,6 +1,7 @@
 // @ts-nocheck -- generated database types are out of date with the live schema
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCatalogAdmin } from "@/lib/admin/use-catalog-admin";
+import { CatalogInstall } from "@/components/admin/CatalogInstall";
 import { ProductRemovalButton } from "@/components/admin/ProductRemovalButton";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -203,6 +204,7 @@ function Products() {
           </>
         }
       />
+      {create !== "capture" && <CatalogInstall />}
       <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <MetricCard label="Produtos" value={metrics.total} />
         <MetricCard label="Ativos" value={globalMetrics.data?.active ?? "—"} />

@@ -9,6 +9,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronLeft, Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Btn, TextInput } from "./ui";
+import { CatalogInstall } from "./CatalogInstall";
 import { CatalogPhotoAssistant } from "./CatalogPhotoAssistant";
 import { CatalogReferencePicker } from "./CatalogReferencePicker";
 import { useCatalogRefs } from "@/lib/admin/queries";
@@ -233,7 +234,7 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
           <DialogDescription className="mt-2 text-sm">
             {saved
               ? "Cadastro em rascunho, pronto para continuar em Produtos."
-              : "Supermercado, sem hortifruti. Preencha o que sabe e pule o restante."}
+              : "Fotografe, confira as sugestões e salve. O que não souber, pode pular."}
           </DialogDescription>
           {!saved && (
             <div className="mt-4 h-1 overflow-hidden rounded-full bg-secondary" aria-hidden>
@@ -270,6 +271,7 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
             </div>
           ) : (
             <>
+              {step === 0 && <CatalogInstall />}
               {step === 0 && (
                 <CatalogPhotoAssistant
                   onApply={(value) => {

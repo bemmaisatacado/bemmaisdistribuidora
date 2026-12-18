@@ -1,0 +1,20 @@
+{
+  "id": "/admin/produtos",
+  "name": "BemMais Catálogo",
+  "short_name": "BemMais",
+  "description": "Cadastro rápido de produtos por foto.",
+  "lang": "pt-BR",
+  "start_url": "/admin/produtos?capturar=true",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#ff6500",
+  "icons": [
+    { "src": "/catalog-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/catalog-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Cadastrar por foto", "url": "/admin/produtos?capturar=true" },
+    { "name": "Meus produtos", "url": "/admin/produtos?capturar=false" }
+  ]
+}

@@ -126,7 +126,7 @@ export function captureError(message?: string) {
       "Esta tentativa já foi salva com outros dados. Abra um novo cadastro.",
     CATALOG_CAPTURE_FORBIDDEN: "Seu perfil não permite esta operação.",
     CATALOG_CAPTURE_CATEGORY_INVALID:
-      "Escolha uma categoria de supermercado, sem hortifruti, ou deixe pendente.",
+      "Escolha a categoria do produto ou deixe para completar depois.",
     CATALOG_BARCODE_INVALID: "Confira os dígitos do código de barras ou deixe em branco.",
     CATALOG_BARCODE_CONFLICT:
       "Este código de barras já está cadastrado. Confira o produto existente.",

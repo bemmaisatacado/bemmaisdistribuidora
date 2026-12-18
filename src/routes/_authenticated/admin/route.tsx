@@ -6,7 +6,17 @@ import { catalogPathAllowed } from "@/lib/admin/catalog-access";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
-    meta: [{ title: "Super Admin — BemMais" }, { name: "robots", content: "noindex" }],
+    links: [
+      { rel: "manifest", href: "/catalog.webmanifest" },
+      { rel: "apple-touch-icon", href: "/catalog-icon-192.png" },
+    ],
+    meta: [
+      { name: "theme-color", content: "#ff6500" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "BemMais Catálogo" },
+      { title: "Super Admin — BemMais" },
+      { name: "robots", content: "noindex" },
+    ],
   }),
   component: AdminLayout,
 });
