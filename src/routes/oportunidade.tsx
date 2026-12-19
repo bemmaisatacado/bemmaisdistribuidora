@@ -3,7 +3,7 @@ import { OpportunityLanding } from "@/components/opportunity/OpportunityLanding"
 
 const TITLE = "BemMais | Venda mais com a gente";
 const DESCRIPTION =
-  "Conheça a BemMais e escolha a comunidade certa para comprar, revender e crescer no mercado.";
+  "Produtos de consumo para mercadinhos, minimercados e revendedores. Conheça a comunidade BemMais e as linhas de mercearia, bebidas, higiene e limpeza.";
 
 export const Route = createFileRoute("/oportunidade")({
   head: () => ({

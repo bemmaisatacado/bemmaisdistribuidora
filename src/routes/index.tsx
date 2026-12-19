@@ -8,7 +8,6 @@ import { StickyCTA } from "@/components/landing/StickyCTA";
 import { WhiteLabelStore } from "@/components/landing/WhiteLabelStore";
 import { CatalogCategories } from "@/components/landing/CatalogCategories";
 import { HybridInventory } from "@/components/landing/HybridInventory";
-import { ChinaImport } from "@/components/landing/ChinaImport";
 import { FeaturesGrid } from "@/components/landing/FeaturesGrid";
 import { AcademySection } from "@/components/landing/AcademySection";
 import { HowItWorks } from "@/components/landing/HowItWorks";
@@ -16,9 +15,9 @@ import { Ecosystem } from "@/components/landing/Ecosystem";
 import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
 
-const TITLE = "BemMais — Comece a vender. Construa sua marca.";
+const TITLE = "BemMais | Produtos para mercadinhos e minimercados";
 const DESC =
-  "Produtos, loja virtual, fornecedores e ferramentas em um só ecossistema: Drop, atacado, loja própria e Academy.";
+  "Produtos de consumo para mercadinhos, minimercados, comércios de bairro e revendedores. Conheça as linhas de mercearia, bebidas, higiene e limpeza da BemMais.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,7 +45,6 @@ function Index() {
         <WhiteLabelStore />
         <CatalogCategories />
         <HybridInventory />
-        <ChinaImport />
         <FeaturesGrid />
         <AcademySection />
         <HowItWorks />

@@ -14,14 +14,20 @@ export function WhiteLabelStore() {
         <Reveal>
           <Eyebrow className="text-ink-muted">Sua loja</Eyebrow>
           <h2 className="mt-5 text-[clamp(2.4rem,6vw,4.75rem)] font-bold uppercase leading-[0.96]">
-            Uma loja com<br /><span className="text-gradient">a sua cara.</span>
+            Uma loja com
+            <br />
+            <span className="text-gradient">a sua cara.</span>
           </h2>
           <p className="mt-5 max-w-md text-base leading-relaxed text-ink-muted sm:text-lg">
-            Sua marca na frente. A estrutura BemMais trabalhando por trás.
+            Uma visão do que estamos construindo para aproximar seu comércio do cliente. Consulte os
+            recursos disponíveis com a BemMais.
           </p>
           <ul className="mt-8 flex flex-wrap gap-2">
             {YOURS.map((y) => (
-              <li key={y} className="rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-ink-foreground">
+              <li
+                key={y}
+                className="rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-xs font-bold uppercase tracking-widest text-ink-foreground"
+              >
                 {y}
               </li>
             ))}
@@ -34,7 +40,9 @@ export function WhiteLabelStore() {
               </span>
             ))}
           </div>
-          <p className="mt-3 text-xs uppercase tracking-[0.2em] text-ink-muted">Tudo na mesma vitrine · Varejo · Atacado · Híbrido</p>
+          <p className="mt-3 text-xs uppercase tracking-[0.2em] text-ink-muted">
+            Tudo na mesma vitrine · Varejo · Atacado · Híbrido
+          </p>
           <Button to="/criar-conta" size="lg" className="mt-9 shadow-glow">
             Quero minha loja <ArrowRight className="h-4 w-4" />
           </Button>

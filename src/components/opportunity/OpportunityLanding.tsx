@@ -37,7 +37,7 @@ const benefits = [
   [
     UsersRound,
     "Diferentes formas de começar",
-    "Atacado, Grade e Drop conforme cada fornecedor e produto.",
+    "Consulte apresentações, mínimos e modalidades de cada produto.",
   ],
   [ArrowUpRight, "Novidades", "Acompanhamento de novos produtos e oportunidades."],
   [MessageCircle, "Suporte real", "Uma operação feita para ajudar lojistas e revendedores."],
@@ -200,12 +200,12 @@ export function OpportunityLanding() {
                 <span className="size-2 rounded-full bg-primary" aria-hidden /> Oportunidade para
                 revender
               </p>
-              <h1 className="max-w-[12ch] text-[clamp(2.35rem,6vw,4.5rem)] font-extrabold uppercase leading-[0.96] tracking-[-0.048em] text-balance">
-                Quer vender calçados ou já tem sua loja?
+              <h1 className="max-w-[15ch] text-[clamp(2.35rem,6vw,4.5rem)] font-extrabold uppercase leading-[1.08] tracking-[-0.048em] text-balance">
+                Seu mercadinho pode vender bem mais.
               </h1>
               <p className="mt-5 max-w-xl text-base leading-relaxed text-white/72 sm:mt-6 sm:text-lg">
-                Conheça a BemMais e descubra uma nova forma de comprar, revender e aumentar suas
-                oportunidades de venda.
+                Para mercadinhos, minimercados e quem quer começar a revender. Conheça as linhas de
+                mercearia, bebidas, higiene e limpeza da BemMais.
               </p>
               <div className="mt-6 flex items-center gap-3 text-sm font-semibold leading-snug text-white/60 sm:mt-7">
                 <span className="flex size-7 items-center justify-center rounded-full bg-white/8 text-primary">
@@ -276,7 +276,7 @@ export function OpportunityLanding() {
                 <p className="text-center text-xs font-extrabold uppercase tracking-[0.2em] text-primary">
                   Agora é com você
                 </p>
-                <h2 className="mx-auto mt-3 max-w-2xl text-center text-[clamp(2rem,4.8vw,3.75rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.045em] text-balance">
+                <h2 className="mx-auto mt-3 max-w-2xl text-center text-[clamp(2rem,4.8vw,3.75rem)] font-extrabold uppercase leading-[1.06] tracking-[-0.045em] text-balance">
                   Escolha como você quer começar <span aria-hidden>👇</span>
                 </h2>
                 <p className="mx-auto mt-5 max-w-xl text-center text-base leading-relaxed text-[#5e554d] sm:text-lg">
@@ -286,14 +286,14 @@ export function OpportunityLanding() {
                 <div className="mx-auto mt-8 grid max-w-3xl gap-3 sm:grid-cols-2">
                   <OpportunityCta
                     href={ctaLinks.dropVariado}
-                    title="🔥 QUERO DROP + ATACADO VARIADO"
-                    description="Para quem quer começar com menos estoque ou aproveitar oportunidades de Drop e Atacado Variado."
+                    title="🔥 QUERO COMEÇAR A REVENDER"
+                    description="Conheça a comunidade e consulte as oportunidades de produtos de consumo."
                     event="click_drop"
                   />
                   <OpportunityCta
                     href={ctaLinks.gradeFechada}
-                    title="🚀 QUERO COMPRAR EM GRADE FECHADA"
-                    description="Para lojistas e revendedores que buscam oportunidades de Grade Fechada."
+                    title="🚀 QUERO ABASTECER MEU NEGÓCIO"
+                    description="Para mercadinhos, minimercados e lojistas que querem conhecer as condições de compra."
                     event="click_atacado"
                     accent="dark"
                   />
@@ -314,7 +314,7 @@ export function OpportunityLanding() {
               Por que entrar para a BemMais?
             </p>
             <div className="mt-5 grid gap-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-end lg:gap-10">
-              <h2 className="max-w-xl text-[clamp(2rem,4.2vw,3.75rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.045em] text-balance">
+              <h2 className="max-w-xl text-[clamp(2rem,4.2vw,3.75rem)] font-extrabold uppercase leading-[1.06] tracking-[-0.045em] text-balance">
                 Mais estrutura para transformar oportunidade em venda.
               </h2>
               <p className="max-w-xl text-base leading-relaxed text-white/65 sm:text-lg">
@@ -343,7 +343,7 @@ export function OpportunityLanding() {
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-primary-foreground/65">
               BemMais Distribuidora
             </p>
-            <h2 className="mt-5 max-w-4xl text-[clamp(2.25rem,5.2vw,4.75rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.048em] text-balance">
+            <h2 className="mt-5 max-w-4xl text-[clamp(2.25rem,5.2vw,4.75rem)] font-extrabold uppercase leading-[1.06] tracking-[-0.048em] text-balance">
               Não é só sobre comprar produto.
               <br className="hidden sm:block" /> É sobre ter um ecossistema para ajudar você a
               vender mais.
@@ -363,7 +363,7 @@ export function OpportunityLanding() {
             <p className="text-xs font-extrabold uppercase tracking-[0.2em] text-primary">
               Comunidade BemMais
             </p>
-            <h2 className="mt-4 text-[clamp(2rem,4.8vw,3.75rem)] font-extrabold uppercase leading-[0.98] tracking-[-0.045em] text-balance">
+            <h2 className="mt-4 text-[clamp(2rem,4.8vw,3.75rem)] font-extrabold uppercase leading-[1.06] tracking-[-0.045em] text-balance">
               Pronto para começar?
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-[#5e554d] sm:text-lg">
@@ -374,13 +374,13 @@ export function OpportunityLanding() {
               <div className="mt-8 grid gap-3 text-left sm:grid-cols-2">
                 <OpportunityCta
                   href={ctaLinks.dropVariado}
-                  title="QUERO DROP + ATACADO VARIADO"
+                  title="QUERO COMEÇAR A REVENDER"
                   description="Oportunidades para começar com mais flexibilidade."
                   event="click_drop"
                 />
                 <OpportunityCta
                   href={ctaLinks.gradeFechada}
-                  title="QUERO COMPRAR EM GRADE FECHADA"
+                  title="QUERO ABASTECER MEU NEGÓCIO"
                   description="Oportunidades para lojistas e revendedores."
                   event="click_atacado"
                   accent="dark"

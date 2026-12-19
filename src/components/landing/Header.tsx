@@ -10,7 +10,7 @@ const NAV = [
   { label: "Como funciona", href: "#como-funciona" },
   { label: "Sua Loja", href: "#sua-loja" },
   { label: "Recursos", href: "#recursos" },
-  { label: "Academy", href: "#academy" },
+  { label: "Academia", href: "#academy" },
 ];
 
 export function Header() {
