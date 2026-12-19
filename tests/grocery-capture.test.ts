@@ -1,5 +1,6 @@
 import { contextualBrandChoices } from "../src/lib/smartscan/grocery-capture.ts";
 import test from "node:test";
+import { groceryBrands } from "../src/lib/smartscan/grocery-capture.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
@@ -175,4 +176,25 @@ test("brand picker does not advertise legacy footwear brands and keeps selected 
   assert.deepEqual(contextualBrandChoices(brands, "", ""), []);
   assert.deepEqual(contextualBrandChoices([brands[1]], "L Oréal", ""), [brands[1]]);
   assert.deepEqual(contextualBrandChoices([brands[0]], "Adidas", ""), [brands[0]]);
+});
+
+test("listas atuais retiram marcas exatas da carga anterior sem apagar marcas de consumo", () => {
+  const old = { id: "old", name: "Adidas", slug: "adidas" };
+  const consumption = { id: "new", name: "L'Oréal Paris", slug: "l-oreal-paris" };
+  assert.deepEqual(groceryBrands([old, consumption]), [consumption]);
+  assert.deepEqual(groceryBrands([old, consumption], "old"), [old, consumption]);
+  assert.deepEqual(
+    groceryBrands([{ id: "custom", name: "Adidas", slug: "marca-revisada" }]).map(
+      (item) => item.id,
+    ),
+    ["custom"],
+  );
+});
+
+test("escopo de referência não altera os objetos e preserva a categoria histórica selecionada", () => {
+  const root = { id: "root", name: "Supermercado", slug: "supermercado" };
+  const historical = { id: "old", name: "Categoria anterior", slug: "anterior" };
+  assert.deepEqual(groceryCategories([root, historical]), [root]);
+  assert.deepEqual(groceryCategories([root, historical], "old"), [root, historical]);
+  assert.equal(historical.slug, "anterior");
 });

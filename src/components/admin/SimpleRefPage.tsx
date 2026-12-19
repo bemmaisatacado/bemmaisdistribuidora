@@ -1,3 +1,4 @@
+import { groceryBrands, groceryCategories } from "@/lib/smartscan/grocery-capture";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -26,13 +27,22 @@ export function SimpleRefPage({
   const list = useQuery({
     queryKey: [table],
     queryFn: async () => {
+      if (table === "categories") {
+        const { data, error } = await supabase
+          .from("categories")
+          .select("id,name,slug,is_active,parent_id")
+          .order("name")
+          .limit(500);
+        if (error) throw error;
+        return data;
+      }
       const { data, error } = await supabase
-        .from(table)
+        .from("brands")
         .select("id,name,slug,is_active")
         .order("name")
         .limit(500);
       if (error) throw error;
-      return data;
+      return data.map((item) => ({ ...item, parent_id: null as string | null }));
     },
   });
   const toggle = useMutation({
@@ -40,13 +50,25 @@ export function SimpleRefPage({
       const { error } = await supabase.from(table).update({ is_active }).eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: [table] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [table] });
+      qc.invalidateQueries({ queryKey: ["catalog-refs"] });
+    },
   });
   const create = useMutation({
     mutationFn: async () => {
       const slug = slugify(name);
       if (!slug) throw new Error("Informe o nome.");
-      const { error } = await supabase.from(table).insert({ name: name.trim(), slug });
+      const root =
+        table === "categories" ? list.data?.find((item) => item.slug === "supermercado") : null;
+      if (table === "categories" && !root)
+        throw Error("A categoria principal precisa ser configurada antes de adicionar categorias.");
+      const { error } =
+        table === "categories"
+          ? await supabase
+              .from("categories")
+              .insert({ name: name.trim(), slug: "supermercado-" + slug, parent_id: root!.id })
+          : await supabase.from("brands").insert({ name: name.trim(), slug });
       if (error)
         throw error.code === "23505" ? new Error("Já existe um item com esse nome.") : error;
     },
@@ -73,7 +95,9 @@ export function SimpleRefPage({
       <Panel>
         <DataTable<Row>
           rowKey={(r) => r.id}
-          rows={list.data}
+          rows={
+            table === "brands" ? groceryBrands(list.data ?? []) : groceryCategories(list.data ?? [])
+          }
           loading={list.isLoading}
           columns={[
             {

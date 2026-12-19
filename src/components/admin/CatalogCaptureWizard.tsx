@@ -293,7 +293,10 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                     setBrand(matchingCatalogReference(value.brand, refs.data?.brands ?? []) ?? "");
                     setBrandHint(value.brand ?? "");
                     setCategory(
-                      matchingCatalogReference(value.category, refs.data?.categories ?? []) ?? "",
+                      matchingCatalogReference(
+                        value.category,
+                        groceryCategories(refs.data?.categories ?? []),
+                      ) ?? "",
                     );
                     const attrs = suggestedCatalogAttributes(value);
                     const { variacao, conteudo, embalagem, cor, tamanho, ...rest } = attrs;

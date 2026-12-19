@@ -937,7 +937,7 @@ function ProductMasterEditor({
           >
             <CatalogReferencePicker
               kind="category"
-              items={groceryCategories(refs.data?.categories ?? [])}
+              items={groceryCategories(refs.data?.categories ?? [], draft.categoryId)}
               defaultParentId={refs.data?.categories.find((c) => c.slug === "supermercado")?.id}
               value={draft.categoryId}
               onChange={(id) =>

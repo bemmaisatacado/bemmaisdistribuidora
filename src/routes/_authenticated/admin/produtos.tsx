@@ -1,4 +1,5 @@
 // @ts-nocheck -- generated database types are out of date with the live schema
+import { groceryBrands, groceryCategories } from "@/lib/smartscan/grocery-capture";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCatalogAdmin, useCatalogArchive } from "@/lib/admin/use-catalog-admin";
 import { CatalogInstall } from "@/components/admin/CatalogInstall";
@@ -250,13 +251,13 @@ function Products() {
             label="Categoria"
             value={category}
             set={setCategory}
-            options={catalogRefs.data?.categories ?? []}
+            options={groceryCategories(catalogRefs.data?.categories ?? [])}
           />
           <CatalogFilter
             label="Marca"
             value={brand}
             set={setBrand}
-            options={catalogRefs.data?.brands ?? []}
+            options={groceryBrands(catalogRefs.data?.brands ?? [], brand)}
           />
           <SelectInput value={image} onChange={(e) => setImage(e.target.value)} className="w-36">
             <option value="">Imagem</option>
@@ -613,7 +614,10 @@ function ProductWizard({ mode, onClose }: { mode: "quick" | "full"; onClose: () 
                 <span className="text-xs font-semibold text-foreground/80">Categoria</span>
                 <CatalogReferencePicker
                   kind="category"
-                  items={refs.data?.categories ?? []}
+                  items={groceryCategories(refs.data?.categories ?? [], category)}
+                  defaultParentId={
+                    refs.data?.categories.find((item) => item.slug === "supermercado")?.id
+                  }
                   value={category}
                   onChange={(id) => {
                     setCategory(id);
