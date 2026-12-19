@@ -660,7 +660,7 @@ function TagsPanel({ orgId }: { orgId: string }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={40}
-          placeholder="Nova tag"
+          placeholder="Nova palavra-chave"
           className="h-8 text-xs"
           aria-label="Nome da nova tag"
         />

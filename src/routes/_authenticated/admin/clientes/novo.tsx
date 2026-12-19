@@ -342,7 +342,7 @@ function NewCustomer() {
                 ))}
               </SelectInput>
             </Field>
-            <Field label="Tags">
+            <Field label="Palavras-chave">
               <div className="flex flex-wrap gap-1.5">
                 {tags.data?.length ? (
                   tags.data.map((t) => (

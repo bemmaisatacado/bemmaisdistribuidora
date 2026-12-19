@@ -520,7 +520,7 @@ function NewOrg() {
                 </SelectInput>
               </Field>
               <div className="grid gap-1.5 text-sm">
-                <span className="text-xs font-semibold text-foreground/80">Tags</span>
+                <span className="text-xs font-semibold text-foreground/80">Palavras-chave</span>
                 <div className="flex flex-wrap gap-1.5">
                   {tags.data?.map((t) => {
                     const on = tagIds.includes(t.id);
@@ -628,7 +628,7 @@ function NewOrg() {
                   <dd>{manager ? manager.full_name || manager.email : "—"}</dd>
                   <dt className="text-muted-foreground">Origem</dt>
                   <dd>{f.origin || "—"}</dd>
-                  <dt className="text-muted-foreground">Tags</dt>
+                  <dt className="text-muted-foreground">Palavras-chave</dt>
                   <dd>
                     {tags.data
                       ?.filter((t) => tagIds.includes(t.id))

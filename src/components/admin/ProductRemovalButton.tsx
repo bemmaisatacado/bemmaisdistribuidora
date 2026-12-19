@@ -72,8 +72,8 @@ export function ProductRemovalButton({
               : "O produto será arquivado e sairá da lista padrão. O histórico será preservado e poderá ser consultado pelo filtro Arquivado. Não apagamos estoque nem pedidos."}
           </p>
           <p className="text-sm text-muted-foreground">
-            A remoção é bloqueada se houver movimentações de estoque, ofertas, lojas ou pedidos
-            vinculados.
+            O estoque e seu histórico são preservados. Produtos com ofertas, lojas ou pedidos
+            vinculados exigem revisão antes da remoção.
           </p>
           <Field label="Motivo obrigatório">
             <TextInput

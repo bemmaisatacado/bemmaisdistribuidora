@@ -47,7 +47,7 @@ import { ModChips } from "@/components/admin/suppliers/ModChips";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/fornecedores/")({
-  head: () => ({ meta: [{ title: "Fornecedores — Super Admin BemMais" }] }),
+  head: () => ({ meta: [{ title: "Fornecedores — Administração geral BemMais" }] }),
   component: SuppliersPage,
 });
 

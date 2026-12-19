@@ -41,7 +41,7 @@ const TAB_KEYS = TABS.map((t) => t[0]) as [SupplierTab, ...SupplierTab[]];
 
 export const Route = createFileRoute("/_authenticated/admin/fornecedores/$orgId")({
   validateSearch: z.object({ tab: z.enum(TAB_KEYS).catch("resumo").default("resumo") }),
-  head: () => ({ meta: [{ title: "Fornecedor · Super Admin BemMais" }] }),
+  head: () => ({ meta: [{ title: "Fornecedor · Administração geral BemMais" }] }),
   component: SupplierProfilePage,
 });
 

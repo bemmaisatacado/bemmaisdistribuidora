@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
       { name: "theme-color", content: "#ff6500" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "BemMais Catálogo" },
-      { title: "Super Admin — BemMais" },
+      { title: "Administração geral — BemMais" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -49,7 +49,7 @@ function AdminLayout() {
       <main className="mx-auto max-w-lg px-6 py-20 text-center">
         <h1 className="text-2xl font-bold">Conta criada</h1>
         <p className="mt-3 text-muted-foreground">
-          Seu acesso ao Super Admin ainda não foi liberado pela equipe BemMais.
+          Seu acesso ao Administração geral ainda não foi liberado pela equipe BemMais.
         </p>
       </main>
     );

@@ -107,7 +107,7 @@ export function ProductCommercialPanel({
     <div className="space-y-5">
       <Panel
         title="Custo, fornecimento e venda"
-        description="Área exclusiva do Super Admin. Custo fica na oferta; preço de venda fica na loja. Nenhum valor financeiro é gravado no produto do catálogo."
+        description="Área exclusiva do Administração geral. Custo fica na oferta; preço de venda fica na loja. Nenhum valor financeiro é gravado no produto do catálogo."
       >
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <Field label="Oferta">

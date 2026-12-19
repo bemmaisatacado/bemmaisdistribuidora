@@ -15,6 +15,22 @@ type Rpc = {
     args?: Record<string, unknown>,
   ): PromiseLike<{ data: unknown; error: { message: string } | null }>;
 };
+type MediaQuery = {
+  eq(field: string, value: string | boolean): MediaQuery;
+  maybeSingle(): PromiseLike<{ data: { id: string } | null; error: unknown }>;
+};
+type MediaClient = {
+  from(table: "product_media"): {
+    select(fields: "id"): MediaQuery;
+    insert(row: {
+      product_id: string;
+      storage_path: string;
+      alt_text: string;
+      is_primary: boolean;
+      sort_order: number;
+    }): PromiseLike<{ error: unknown }>;
+  };
+};
 const result = z.object({
   productId: z.string().uuid(),
   stockQuantity: z.number().int(),
@@ -148,56 +164,22 @@ export const saveCatalogCapture = createServerFn({ method: "POST" })
     if (saved.error) throw Error(captureError(saved.error.message));
     const receipt = result.parse(saved.data);
     let mediaSaved = false;
+    let mediaError: string | null = null;
     if (official) {
       // Only verified web-search bytes reach product-media. Reference/camera photos never enter this handler.
       const ext =
         official.mime === "image/jpeg" ? "jpg" : official.mime === "image/png" ? "png" : "webp";
-      const path = receipt.productId + "/catalog-" + data.idempotencyKey + "." + ext;
-      const { error: uploadError } = await context.supabase.storage
-        .from("product-media")
-        .upload(path, official.bytes, { contentType: official.mime, upsert: false });
-      if (!uploadError || /already exists|duplicate/i.test(uploadError.message)) {
-        type Media = {
-          from(table: "product_media"): {
-            select(fields: "id"): {
-              eq(
-                field: string,
-                value: string,
-              ): {
-                eq(
-                  field: string,
-                  value: string,
-                ): { maybeSingle(): PromiseLike<{ data: { id: string } | null; error: unknown }> };
-              };
-            };
-            insert(row: {
-              product_id: string;
-              storage_path: string;
-              alt_text: string;
-              is_primary: boolean;
-              sort_order: number;
-            }): PromiseLike<{ error: unknown }>;
-          };
-        };
-        const media = context.supabase as unknown as Media;
-        const previous = await media
-          .from("product_media")
-          .select("id")
-          .eq("product_id", receipt.productId)
-          .eq("storage_path", path)
-          .maybeSingle();
-        if (previous.data) mediaSaved = true;
-        else {
-          const inserted = await media.from("product_media").insert({
-            product_id: receipt.productId,
-            storage_path: path,
-            alt_text: data.product.name,
-            is_primary: true,
-            sort_order: 0,
-          });
-          mediaSaved = !inserted.error;
-        }
-      }
+      const path =
+        receipt.productId + "/catalog-" + data.idempotencyKey + "-" + official.hash + "." + ext;
+      const state = await storeReviewedPhoto(
+        context.supabase,
+        receipt.productId,
+        data.product.name,
+        path,
+        official,
+      );
+      mediaSaved = state.saved;
+      mediaError = state.error;
     }
     if (mediaSaved && imageProvenance) {
       type ProductMetadata = {
@@ -237,5 +219,140 @@ export const saveCatalogCapture = createServerFn({ method: "POST" })
         })
         .eq("id", receipt.productId);
     }
-    return { ...receipt, mediaSaved, imagePending: !mediaSaved };
+    return { ...receipt, mediaSaved, imagePending: !mediaSaved, mediaError };
+  });
+
+async function storeReviewedPhoto(
+  client: unknown,
+  productId: string,
+  name: string,
+  path: string,
+  official: { bytes: Buffer; mime: string },
+) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { persistCatalogMedia } = await import("./catalog-media-save");
+  // Product identity/permission came from the caller-authorized capture RPC above.
+  // Only the reviewed, signed web-image bytes can be uploaded by this server boundary.
+  const media = client as unknown as MediaClient;
+  const state = await persistCatalogMedia(path, {
+    upload: async (storagePath) =>
+      supabaseAdmin.storage
+        .from("product-media")
+        .upload(storagePath, official.bytes, { contentType: official.mime, upsert: false }),
+    find: async (storagePath) => {
+      const found = await media
+        .from("product_media")
+        .select("id")
+        .eq("product_id", productId)
+        .eq("storage_path", storagePath)
+        .maybeSingle();
+      if (found.error) throw Error("MEDIA_READ_FAILED");
+      return found.data;
+    },
+    hasPrimary: async () => {
+      const found = await media
+        .from("product_media")
+        .select("id")
+        .eq("product_id", productId)
+        .eq("is_primary", true)
+        .maybeSingle();
+      if (found.error) throw Error("MEDIA_READ_FAILED");
+      return found.data !== null;
+    },
+    insert: async (storagePath, primary) =>
+      media.from("product_media").insert({
+        product_id: productId,
+        storage_path: storagePath,
+        alt_text: name,
+        is_primary: primary,
+        sort_order: 0,
+      }),
+  });
+  return state;
+}
+
+export const attachCatalogCaptureImage = createServerFn({ method: "POST" })
+  .middleware([attachSupabaseAuth, requireSupabaseAuth])
+  .validator((value: unknown) =>
+    z
+      .object({
+        productId: z.string().uuid(),
+        product: capturePayload,
+        token: z.string().max(16000),
+        approved: z.literal(true),
+      })
+      .strict()
+      .parse(value),
+  )
+  .handler(async ({ data, context }) => {
+    const rpc = context.supabase as unknown as Rpc;
+    const permission = await rpc.rpc("can_manage_master_catalog", { _uid: context.userId });
+    if (permission.error || permission.data !== true) throw Error("Acesso ao catálogo necessário.");
+    type ProductReader = {
+      from(table: "products"): {
+        select(fields: string): {
+          eq(
+            field: string,
+            value: string,
+          ): { maybeSingle(): PromiseLike<{ data: unknown; error: unknown }> };
+        };
+      };
+    };
+    const response = await (context.supabase as unknown as ProductReader)
+      .from("products")
+      .select("id,name,reference,brand_id,status,owner_organization_id")
+      .eq("id", data.productId)
+      .maybeSingle();
+    const actual = z
+      .object({
+        id: z.string().uuid(),
+        name: z.string(),
+        reference: z.string().nullable(),
+        brand_id: z.string().uuid().nullable(),
+        status: z.string(),
+        owner_organization_id: z.string().uuid().nullable(),
+      })
+      .safeParse(response.data);
+    if (response.error || !actual.success) throw Error("Produto indisponível para este acesso.");
+    const admin = await rpc.rpc("is_platform_admin", { _uid: context.userId });
+    if (
+      actual.data.status === "archived" ||
+      (admin.data !== true &&
+        (actual.data.status !== "draft" || actual.data.owner_organization_id !== null))
+    )
+      throw Error("Este produto não permite edição pelo seu perfil.");
+    if (
+      actual.data.name !== data.product.name ||
+      (actual.data.reference ?? "") !== data.product.reference ||
+      actual.data.brand_id !== data.product.brandId
+    )
+      throw Error("O produto foi alterado. Atualize e busque a foto novamente.");
+    const { verifyCatalogImage, downloadCatalogImage } =
+      await import("./catalog-image-security.server");
+    const image = await (async () => {
+      try {
+        const signed = verifyCatalogImage(
+          data.token,
+          context.userId,
+          captureIdentity(data.product),
+        );
+        if (!signed.sha256) throw Error("IMAGE_NOT_REVIEWED");
+        const downloaded = await downloadCatalogImage(signed.imageUrl);
+        if (downloaded.hash !== signed.sha256) throw Error("IMAGE_CHANGED");
+        return downloaded;
+      } catch {
+        throw Error("A foto mudou ou expirou. Busque e confirme novamente.");
+      }
+    })();
+    const ext = image.mime === "image/jpeg" ? "jpg" : image.mime === "image/png" ? "png" : "webp";
+    const path = actual.data.id + "/catalog-confirmed-" + image.hash + "." + ext;
+    const state = await storeReviewedPhoto(
+      context.supabase,
+      actual.data.id,
+      actual.data.name,
+      path,
+      image,
+    );
+    if (!state.saved) throw Error(state.error ?? "Não foi possível salvar a foto.");
+    return { saved: true };
   });

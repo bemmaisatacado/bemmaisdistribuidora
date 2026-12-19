@@ -1,6 +1,7 @@
 // @ts-nocheck -- generated database types are out of date with the live schema
-import { useCatalogAdmin } from "@/lib/admin/use-catalog-admin";
+import { useCatalogAdmin, useCatalogArchive } from "@/lib/admin/use-catalog-admin";
 import { ProductRemovalButton } from "@/components/admin/ProductRemovalButton";
+import { CatalogProductPhoto } from "@/components/admin/CatalogProductPhoto";
 import { ProductCommercialPanel } from "@/components/admin/ProductCommercialPanel";
 import { groceryCategories } from "@/lib/smartscan/grocery-capture";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -143,6 +144,7 @@ function Product360() {
   const { productId } = Route.useParams();
   const { user } = Route.useRouteContext();
   const admin = useCatalogAdmin(user.id);
+  const archiveAccess = useCatalogArchive(user.id);
   const isAdmin = admin.data === true;
   const [tab, setTab] = useState("Resumo");
   const q = useQuery({
@@ -251,7 +253,7 @@ function Product360() {
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            {isAdmin && (
+            {(isAdmin || archiveAccess.data === true) && (
               <ProductRemovalButton
                 product={p}
                 onRemoved={() => window.location.assign("/admin/produtos")}
@@ -329,12 +331,17 @@ function Product360() {
         />
       ) : null}
       {tab === "Mídia" ? (
-        <MediaManager
-          productId={productId}
-          media={d.media}
-          variants={d.variants}
-          reload={q.refetch}
-        />
+        <div className="space-y-5">
+          {(isAdmin || p.status === "draft") && (
+            <CatalogProductPhoto product={p} onSaved={q.refetch} />
+          )}
+          <MediaManager
+            productId={productId}
+            media={d.media}
+            variants={d.variants}
+            reload={q.refetch}
+          />
+        </div>
       ) : null}
       {tab === "Conteúdo da Página" ? (
         <ContentManager
@@ -949,7 +956,7 @@ function ProductMasterEditor({
             />
           </Field>
         </div>
-        <Field label="Tags" hint="Separe tags por vírgula.">
+        <Field label="Palavras-chave" hint="Separe as palavras-chave por vírgula.">
           <TextInput value={draft.tags} onChange={(event) => set("tags", event.target.value)} />
         </Field>
       </div>

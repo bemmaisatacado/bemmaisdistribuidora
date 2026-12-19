@@ -86,6 +86,7 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
     productId: string;
     stockQuantity: number;
     imagePending: boolean;
+    mediaError?: string | null;
   } | null>(null);
   const [descriptionApproved, setDescriptionApproved] = useState(true);
   const [brandHint, setBrandHint] = useState("");
@@ -256,11 +257,21 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                     " embalagens/unidades registradas no estoque físico da BemMais."
                   : "Sem entrada de estoque. Quantidades não informadas continuam pendentes."}
               </p>
+              {!saved.imagePending && (
+                <p role="status" className="text-sm text-success">
+                  Foto salva na aba Mídia do produto.
+                </p>
+              )}
               {saved.imagePending && (
                 <p className="text-sm text-warning">
-                  Foto oficial pendente. A foto de identificação não foi salva como imagem do
-                  produto.
+                  {saved.mediaError ??
+                    "Foto oficial pendente. Nenhuma foto de identificação foi usada como imagem do produto."}
                 </p>
+              )}
+              {saved.imagePending && selected && approved && (
+                <Btn className="min-h-12 w-full" disabled={busy} onClick={() => void save()}>
+                  {busy ? "Salvando foto…" : "Tentar salvar a foto novamente"}
+                </Btn>
               )}
               <Btn className="min-h-12 w-full" onClick={reset}>
                 Cadastrar próximo produto
@@ -616,16 +627,20 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                       >
                         Ver página de origem
                       </a>
-                      <label className="flex min-h-12 items-start gap-3 text-sm">
-                        <input
-                          className="mt-1"
-                          type="checkbox"
-                          checked={approved}
-                          onChange={(e) => setApproved(e.target.checked)}
-                        />
-                        Confirmei produto, embalagem e conteúdo e tenho autorização para usar esta
-                        foto no catálogo.
-                      </label>
+                      <p className="text-sm">
+                        Ao usar esta foto, você confirma que ela corresponde ao produto, embalagem e
+                        conteúdo e que tem autorização para usá-la no catálogo.
+                      </p>
+                      <Btn
+                        className="min-h-12 w-full"
+                        disabled={busy}
+                        onClick={() => {
+                          setApproved(true);
+                          setStep(7);
+                        }}
+                      >
+                        Usar esta foto no produto
+                      </Btn>
                     </div>
                   )}
                 </div>
@@ -754,7 +769,7 @@ export function CatalogCaptureWizard({ onClose }: { onClose: () => void }) {
                   if (step === 5) {
                     setRows((current) => current.map((r) => ({ ...r, quantity: "" })));
                   }
-                  if (step === 6) {
+                  if (step === 6 && !approved) {
                     setSelected(null);
                     setApproved(false);
                   }

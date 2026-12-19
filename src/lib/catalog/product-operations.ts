@@ -8,6 +8,7 @@ export function catalogDecimal(value: string) {
 }
 export function productOperationError(message: string) {
   const errors: Record<string, string> = {
+    CATALOG_REMOVE_FORBIDDEN: "Seu perfil pode remover apenas produtos do catálogo em rascunho.",
     CATALOG_ADMIN_REQUIRED: "Somente o Super Admin pode realizar esta operação.",
     CATALOG_RESTORE_BLOCKED: "Só é possível restaurar um produto removido por esta operação.",
     CATALOG_OFFER_EXISTS:
@@ -15,9 +16,9 @@ export function productOperationError(message: string) {
     CATALOG_REASON_REQUIRED: "Informe um motivo com 5 a 500 caracteres.",
     CATALOG_EDIT_CONFLICT: "O produto mudou em outra sessão. Atualize antes de continuar.",
     CATALOG_REMOVE_STATUS_BLOCKED:
-      "Este status não permite esta operação. Revise o lifecycle do produto.",
+      "Este estado não permite esta operação. Revise a situação do produto.",
     CATALOG_REMOVE_REFERENCES:
-      "O produto possui estoque/histórico, oferta, loja ou pedido vinculado. A remoção foi bloqueada para preservar os registros.",
+      "O produto possui oferta, loja ou pedido vinculado. A remoção foi bloqueada para preservar os registros.",
     CATALOG_COMMERCIAL_INVALID: "Confira custo, acréscimo, pedido mínimo e preço de venda.",
     CATALOG_VARIANT_INVALID: "Selecione um SKU ativo deste produto.",
     CATALOG_OFFER_INVALID: "A oferta não está disponível nesta modalidade.",

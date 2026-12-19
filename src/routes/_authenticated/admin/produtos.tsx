@@ -1,6 +1,6 @@
 // @ts-nocheck -- generated database types are out of date with the live schema
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useCatalogAdmin } from "@/lib/admin/use-catalog-admin";
+import { useCatalogAdmin, useCatalogArchive } from "@/lib/admin/use-catalog-admin";
 import { CatalogInstall } from "@/components/admin/CatalogInstall";
 import { ProductRemovalButton } from "@/components/admin/ProductRemovalButton";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
@@ -74,6 +74,7 @@ function ProductRoute() {
 function Products() {
   const { user } = Route.useRouteContext();
   const admin = useCatalogAdmin(user.id);
+  const archiveAccess = useCatalogArchive(user.id);
   const catalogRefs = useCatalogRefs();
   const { capturar } = Route.useSearch();
   const [page, setPage] = useState(0),
@@ -175,7 +176,7 @@ function Products() {
           Editar produto
         </Btn>
       </Link>
-      {admin.data === true && <ProductRemovalButton product={r} />}
+      {(admin.data === true || archiveAccess.data === true) && <ProductRemovalButton product={r} />}
       <Btn variant="ghost" title="Duplicar" onClick={() => duplicate.mutate(r)}>
         <Copy className="h-4 w-4" />
       </Btn>

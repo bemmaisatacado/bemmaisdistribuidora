@@ -24,7 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/fornecedores/novo")({
-  head: () => ({ meta: [{ title: "Novo fornecedor — Super Admin BemMais" }] }),
+  head: () => ({ meta: [{ title: "Novo fornecedor — Administração geral BemMais" }] }),
   component: NewSupplier,
 });
 
